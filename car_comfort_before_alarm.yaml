@@ -1,0 +1,1190 @@
+blueprint:
+  name: Car comfort before alarm
+  homeassistant:
+    min_version: "2024.6.0"
+  description: |
+    Turn on car comfort before one alarm. Each block is collapsed until
+    you open it. Leave a block's switch off and that feature never runs.
+
+    The alarm must be a timestamp sensor (phone next alarm, or a template
+    sensor). Each feature has minutes from that timestamp. A negative
+    number is before the alarm, so -15 is 15 minutes before. A positive
+    number is after it. 0 is at the alarm. Home Assistant schedules that
+    exact time.
+
+    Climate and defrost can each turn themselves off after a run time.
+    0 leaves them on. They run at the same time as the other features, so
+    a long run time does not delay seats or the steering heater.
+
+    Both can also stay off when the interior is already warmer than a limit.
+    That stops them in every mode. Climate still has separate heat and cool
+    limits for another sensor, usually outside. Defrost only has a warm
+    limit on that sensor. It does not cool. If a sensor is unavailable,
+    that check is skipped and the feature still runs.
+
+    The previous version added a positive offset, so climate was set for
+    after the alarm and looked like it never started. Defaults are
+    negative again. If you set the alarm after that moment, or you get
+    home while the window is still open, it runs then. Catch-up is
+    limited to 4 hours.
+
+    In the extra actions, `alarm_at` is the alarm timestamp.
+
+  domain: automation
+
+  input:
+    alarm:
+      name: Alarm
+      icon: mdi:alarm
+      description: Climate and defrost can be before or after this time. Everything else is before it.
+      collapsed: false
+      input:
+        alarm_sensor:
+          name: Next alarm
+          description: Timestamp sensor. A template sensor is the right choice when you combine phones.
+          selector:
+            entity:
+              multiple: false
+              filter:
+                - domain: sensor
+                  device_class: timestamp
+
+    presence:
+      name: Only when home
+      icon: mdi:home-account
+      collapsed: true
+      description: Leave the switch off to always run.
+      input:
+        presence_enabled:
+          name: Only if someone is home
+          default: false
+          selector:
+            boolean:
+        people:
+          name: People
+          description: Ignored unless the switch above is on.
+          default: []
+          selector:
+            entity:
+              multiple: true
+              filter:
+                - domain: person
+        presence_match:
+          name: Who must be home
+          default: any
+          selector:
+            select:
+              mode: dropdown
+              options:
+                - label: Anyone
+                  value: any
+                - label: Everyone
+                  value: all
+
+    climate:
+      name: Climate
+      icon: mdi:thermostat
+      collapsed: true
+      description: Leave the switch off to skip climate.
+      input:
+        climate_enabled:
+          name: Activate climate
+          default: false
+          selector:
+            boolean:
+        climate_entity:
+          name: Climate
+          default: ""
+          selector:
+            entity:
+              domain: climate
+        climate_minutes:
+          name: Minutes from alarm
+          description: Negative is before the alarm. -15 starts 15 minutes before.
+          default: -15
+          selector:
+            number:
+              min: -720
+              max: 720
+              step: 1
+              mode: box
+              unit_of_measurement: min
+        climate_run_for:
+          name: Then run for
+          description: Turn climate off after this. 0 leaves it on.
+          default:
+            hours: 0
+            minutes: 0
+            seconds: 0
+          selector:
+            duration:
+              enable_day: false
+              enable_second: false
+        climate_hvac_mode:
+          name: Mode
+          description: Just turn on leaves the car's current mode alone.
+          default: turn_on
+          selector:
+            select:
+              mode: dropdown
+              options:
+                - label: Just turn on
+                  value: turn_on
+                - label: Heat
+                  value: heat
+                - label: Cool
+                  value: cool
+                - label: Heat / cool
+                  value: heat_cool
+                - label: Auto
+                  value: auto
+                - label: Fan only
+                  value: fan_only
+                - label: Dry
+                  value: dry
+        climate_set_temperature:
+          name: Set a temperature
+          default: false
+          selector:
+            boolean:
+        climate_temperature:
+          name: Temperature
+          description: Used only when Set a temperature is on. Same unit as the climate entity.
+          default: 21
+          selector:
+            number:
+              min: 10
+              max: 90
+              step: 0.5
+              mode: slider
+        climate_interior_guard:
+          name: Skip if the cabin is warm
+          description: Stops climate in every mode, including just turn on.
+          default: false
+          selector:
+            boolean:
+        climate_interior_sensor:
+          name: Interior temperature
+          description: Ignored unless Skip if the cabin is warm is on.
+          default: ""
+          selector:
+            entity:
+              filter:
+                - domain: sensor
+                  device_class: temperature
+        climate_interior_above:
+          name: Don't run if interior is above
+          description: Ignored unless Skip if the cabin is warm is on.
+          default: 22
+          selector:
+            number:
+              min: -30
+              max: 50
+              step: 0.5
+              mode: slider
+              unit_of_measurement: "°"
+        climate_temp_guard:
+          name: Use temperature limits
+          description: Skip heating or cooling when the sensor is already past the limit.
+          default: false
+          selector:
+            boolean:
+        climate_temp_sensor:
+          name: Temperature sensor
+          description: Ignored unless Use temperature limits is on.
+          default: ""
+          selector:
+            entity:
+              filter:
+                - domain: sensor
+                  device_class: temperature
+        climate_skip_heat_above:
+          name: Don't heat above
+          description: Heat stays off above this. Heat/cool and Auto stay off only when cooling is also not needed.
+          default: 15
+          selector:
+            number:
+              min: -30
+              max: 50
+              step: 0.5
+              mode: slider
+              unit_of_measurement: "°"
+        climate_skip_cool_below:
+          name: Don't cool below
+          description: Cool stays off below this. Heat/cool and Auto stay off only when heating is also not needed.
+          default: 24
+          selector:
+            number:
+              min: -30
+              max: 50
+              step: 0.5
+              mode: slider
+              unit_of_measurement: "°"
+
+    defrost:
+      name: Defrost
+      icon: mdi:car-defrost-front
+      collapsed: true
+      description: Leave the switch off to skip defrost.
+      input:
+        defrost_enabled:
+          name: Activate defrost
+          default: false
+          selector:
+            boolean:
+        defrost_switch:
+          name: Defrost
+          default: ""
+          selector:
+            entity:
+              domain: switch
+        defrost_minutes:
+          name: Minutes from alarm
+          description: Negative is before the alarm. -10 starts 10 minutes before.
+          default: -10
+          selector:
+            number:
+              min: -720
+              max: 720
+              step: 1
+              mode: box
+              unit_of_measurement: min
+        defrost_run_for:
+          name: Then run for
+          description: Turn defrost off after this. 0 leaves it on.
+          default:
+            hours: 0
+            minutes: 0
+            seconds: 0
+          selector:
+            duration:
+              enable_day: false
+              enable_second: false
+        defrost_interior_guard:
+          name: Skip if the cabin is warm
+          description: Stops defrost no matter what the other limit says.
+          default: false
+          selector:
+            boolean:
+        defrost_interior_sensor:
+          name: Interior temperature
+          description: Ignored unless Skip if the cabin is warm is on.
+          default: ""
+          selector:
+            entity:
+              filter:
+                - domain: sensor
+                  device_class: temperature
+        defrost_interior_above:
+          name: Don't run if interior is above
+          description: Ignored unless Skip if the cabin is warm is on.
+          default: 22
+          selector:
+            number:
+              min: -30
+              max: 50
+              step: 0.5
+              mode: slider
+              unit_of_measurement: "°"
+        defrost_temp_guard:
+          name: Use outside limit
+          description: Defrost stays off when this sensor is already too warm. There is no cooling check.
+          default: false
+          selector:
+            boolean:
+        defrost_temp_sensor:
+          name: Temperature sensor
+          description: Ignored unless Use outside limit is on. Outside temperature is the usual choice.
+          default: ""
+          selector:
+            entity:
+              filter:
+                - domain: sensor
+                  device_class: temperature
+        defrost_skip_heat_above:
+          name: Don't run above
+          description: Ignored unless Use outside limit is on.
+          default: 5
+          selector:
+            number:
+              min: -30
+              max: 50
+              step: 0.5
+              mode: slider
+              unit_of_measurement: "°"
+
+    steering:
+      name: Steering wheel
+      icon: mdi:steering
+      collapsed: true
+      description: Leave the switch off to skip the steering heater.
+      input:
+        steering_enabled:
+          name: Activate steering heater
+          default: false
+          selector:
+            boolean:
+        steering_switch:
+          name: Steering heater
+          default: ""
+          selector:
+            entity:
+              domain: switch
+        steering_minutes:
+          name: Minutes from alarm
+          description: Negative is before the alarm. -5 starts 5 minutes before.
+          default: -5
+          selector:
+            number:
+              min: -720
+              max: 720
+              step: 1
+              mode: box
+              unit_of_measurement: min
+
+    seats:
+      name: Seats
+      icon: mdi:car-seat-heater
+      collapsed: true
+      description: Each seat is its own select. Leave a seat's switch off to skip it. The level must match an option on that entity.
+      input:
+        seat_fl_enabled:
+          name: Front left
+          default: false
+          selector:
+            boolean:
+        seat_fl_select:
+          name: Front left seat
+          default: ""
+          selector:
+            entity:
+              domain: select
+        seat_fl_level:
+          name: Front left level
+          default: high
+          selector:
+            select:
+              mode: dropdown
+              custom_value: true
+              options:
+                - label: Low
+                  value: low
+                - label: Medium
+                  value: medium
+                - label: Med
+                  value: med
+                - label: High
+                  value: high
+                - label: "1"
+                  value: "1"
+                - label: "2"
+                  value: "2"
+                - label: "3"
+                  value: "3"
+        seat_fl_minutes:
+          name: Minutes from alarm
+          description: Negative is before the alarm. -10 starts 10 minutes before.
+          default: -10
+          selector:
+            number:
+              min: -720
+              max: 720
+              step: 1
+              mode: box
+              unit_of_measurement: min
+
+        seat_fr_enabled:
+          name: Front right
+          default: false
+          selector:
+            boolean:
+        seat_fr_select:
+          name: Front right seat
+          default: ""
+          selector:
+            entity:
+              domain: select
+        seat_fr_level:
+          name: Front right level
+          default: high
+          selector:
+            select:
+              mode: dropdown
+              custom_value: true
+              options:
+                - label: Low
+                  value: low
+                - label: Medium
+                  value: medium
+                - label: Med
+                  value: med
+                - label: High
+                  value: high
+                - label: "1"
+                  value: "1"
+                - label: "2"
+                  value: "2"
+                - label: "3"
+                  value: "3"
+        seat_fr_minutes:
+          name: Minutes from alarm
+          description: Negative is before the alarm. -10 starts 10 minutes before.
+          default: -10
+          selector:
+            number:
+              min: -720
+              max: 720
+              step: 1
+              mode: box
+              unit_of_measurement: min
+
+        seat_rl_enabled:
+          name: Rear left
+          default: false
+          selector:
+            boolean:
+        seat_rl_select:
+          name: Rear left seat
+          default: ""
+          selector:
+            entity:
+              domain: select
+        seat_rl_level:
+          name: Rear left level
+          default: high
+          selector:
+            select:
+              mode: dropdown
+              custom_value: true
+              options:
+                - label: Low
+                  value: low
+                - label: Medium
+                  value: medium
+                - label: Med
+                  value: med
+                - label: High
+                  value: high
+                - label: "1"
+                  value: "1"
+                - label: "2"
+                  value: "2"
+                - label: "3"
+                  value: "3"
+        seat_rl_minutes:
+          name: Minutes from alarm
+          description: Negative is before the alarm. -10 starts 10 minutes before.
+          default: -10
+          selector:
+            number:
+              min: -720
+              max: 720
+              step: 1
+              mode: box
+              unit_of_measurement: min
+
+        seat_rr_enabled:
+          name: Rear right
+          default: false
+          selector:
+            boolean:
+        seat_rr_select:
+          name: Rear right seat
+          default: ""
+          selector:
+            entity:
+              domain: select
+        seat_rr_level:
+          name: Rear right level
+          default: high
+          selector:
+            select:
+              mode: dropdown
+              custom_value: true
+              options:
+                - label: Low
+                  value: low
+                - label: Medium
+                  value: medium
+                - label: Med
+                  value: med
+                - label: High
+                  value: high
+                - label: "1"
+                  value: "1"
+                - label: "2"
+                  value: "2"
+                - label: "3"
+                  value: "3"
+        seat_rr_minutes:
+          name: Minutes from alarm
+          description: Negative is before the alarm. -10 starts 10 minutes before.
+          default: -10
+          selector:
+            number:
+              min: -720
+              max: 720
+              step: 1
+              mode: box
+              unit_of_measurement: min
+
+    extras:
+      name: More actions
+      icon: mdi:playlist-plus
+      collapsed: true
+      description: Battery preconditioning, mirrors, a wake script, anything else. Leave a switch off to skip that slot.
+      input:
+        extra_1_enabled:
+          name: Extra action 1
+          default: false
+          selector:
+            boolean:
+        extra_1_minutes:
+          name: Minutes from alarm
+          description: Negative is before the alarm. -10 starts 10 minutes before.
+          default: -10
+          selector:
+            number:
+              min: -720
+              max: 720
+              step: 1
+              mode: box
+              unit_of_measurement: min
+        extra_1_actions:
+          name: Extra 1 actions
+          description: "You can use {{ alarm_at }} for the alarm timestamp."
+          default: []
+          selector:
+            action: {}
+        extra_2_enabled:
+          name: Extra action 2
+          default: false
+          selector:
+            boolean:
+        extra_2_minutes:
+          name: Minutes from alarm
+          description: Negative is before the alarm. -10 starts 10 minutes before.
+          default: -10
+          selector:
+            number:
+              min: -720
+              max: 720
+              step: 1
+              mode: box
+              unit_of_measurement: min
+        extra_2_actions:
+          name: Extra 2 actions
+          description: "You can use {{ alarm_at }} for the alarm timestamp."
+          default: []
+          selector:
+            action: {}
+
+mode: parallel
+max: 20
+max_exceeded: silent
+
+trigger_variables:
+  alarm_sensor: !input alarm_sensor
+  presence_enabled: !input presence_enabled
+  people: !input people
+  presence_match: !input presence_match
+  climate_enabled: !input climate_enabled
+  climate_entity: !input climate_entity
+  climate_minutes: !input climate_minutes
+  climate_run_for: !input climate_run_for
+  climate_hvac_mode: !input climate_hvac_mode
+  climate_set_temperature: !input climate_set_temperature
+  climate_temperature: !input climate_temperature
+  climate_temp_guard: !input climate_temp_guard
+  climate_temp_sensor: !input climate_temp_sensor
+  climate_skip_heat_above: !input climate_skip_heat_above
+  climate_skip_cool_below: !input climate_skip_cool_below
+  climate_interior_guard: !input climate_interior_guard
+  climate_interior_sensor: !input climate_interior_sensor
+  climate_interior_above: !input climate_interior_above
+  defrost_enabled: !input defrost_enabled
+  defrost_switch: !input defrost_switch
+  defrost_minutes: !input defrost_minutes
+  defrost_run_for: !input defrost_run_for
+  defrost_temp_guard: !input defrost_temp_guard
+  defrost_temp_sensor: !input defrost_temp_sensor
+  defrost_skip_heat_above: !input defrost_skip_heat_above
+  defrost_interior_guard: !input defrost_interior_guard
+  defrost_interior_sensor: !input defrost_interior_sensor
+  defrost_interior_above: !input defrost_interior_above
+  steering_enabled: !input steering_enabled
+  steering_switch: !input steering_switch
+  steering_minutes: !input steering_minutes
+  seat_fl_enabled: !input seat_fl_enabled
+  seat_fl_select: !input seat_fl_select
+  seat_fl_level: !input seat_fl_level
+  seat_fl_minutes: !input seat_fl_minutes
+  seat_fr_enabled: !input seat_fr_enabled
+  seat_fr_select: !input seat_fr_select
+  seat_fr_level: !input seat_fr_level
+  seat_fr_minutes: !input seat_fr_minutes
+  seat_rl_enabled: !input seat_rl_enabled
+  seat_rl_select: !input seat_rl_select
+  seat_rl_level: !input seat_rl_level
+  seat_rl_minutes: !input seat_rl_minutes
+  seat_rr_enabled: !input seat_rr_enabled
+  seat_rr_select: !input seat_rr_select
+  seat_rr_level: !input seat_rr_level
+  seat_rr_minutes: !input seat_rr_minutes
+  extra_1_enabled: !input extra_1_enabled
+  extra_1_minutes: !input extra_1_minutes
+  extra_2_enabled: !input extra_2_enabled
+  extra_2_minutes: !input extra_2_minutes
+
+triggers:
+  - trigger: time
+    id: climate
+    alias: Climate
+    at:
+      entity_id: !input alarm_sensor
+      offset:
+        minutes: !input climate_minutes
+  - trigger: time
+    id: defrost
+    alias: Defrost
+    at:
+      entity_id: !input alarm_sensor
+      offset:
+        minutes: !input defrost_minutes
+  - trigger: time
+    id: steering
+    alias: Steering wheel
+    at:
+      entity_id: !input alarm_sensor
+      offset:
+        minutes: !input steering_minutes
+  - trigger: time
+    id: seat_fl
+    alias: Front left seat
+    at:
+      entity_id: !input alarm_sensor
+      offset:
+        minutes: !input seat_fl_minutes
+  - trigger: time
+    id: seat_fr
+    alias: Front right seat
+    at:
+      entity_id: !input alarm_sensor
+      offset:
+        minutes: !input seat_fr_minutes
+  - trigger: time
+    id: seat_rl
+    alias: Rear left seat
+    at:
+      entity_id: !input alarm_sensor
+      offset:
+        minutes: !input seat_rl_minutes
+  - trigger: time
+    id: seat_rr
+    alias: Rear right seat
+    at:
+      entity_id: !input alarm_sensor
+      offset:
+        minutes: !input seat_rr_minutes
+  - trigger: time
+    id: extra_1
+    alias: Extra action 1
+    at:
+      entity_id: !input alarm_sensor
+      offset:
+        minutes: !input extra_1_minutes
+  - trigger: time
+    id: extra_2
+    alias: Extra action 2
+    at:
+      entity_id: !input alarm_sensor
+      offset:
+        minutes: !input extra_2_minutes
+  - trigger: state
+    id: catchup
+    alias: Alarm changed
+    entity_id: !input alarm_sensor
+    not_to:
+      - unknown
+      - unavailable
+      - none
+
+  - trigger: homeassistant
+    id: catchup
+    event: start
+
+  - trigger: event
+    id: catchup
+    event_type: automation_reloaded
+
+  - trigger: template
+    id: catchup
+    alias: Arrived home
+    value_template: |
+      {% if not presence_enabled %}
+        {{ false }}
+      {% else %}
+        {% set who = people if people is iterable and people is not string else ([people] if people else []) %}
+        {% set present = (expand(who) | selectattr('state', 'eq', 'home') | list | count) if who else 0 %}
+        {{ present > 0 and (presence_match != 'all' or present == (who | length)) }}
+      {% endif %}
+
+variables:
+  alarm_at: "{{ states(alarm_sensor) }}"
+  home_ok: >
+    {% set who = [] if not presence_enabled else (people if people is iterable and people is not string else ([people] if people else [])) %}
+    {% set present = (expand(who) | selectattr('state', 'eq', 'home') | list | count) if who else 0 %}
+    {{ (not presence_enabled) or (present > 0 and (presence_match != 'all' or present == (who | length))) }}
+  run_climate: |
+          {% if not climate_enabled or climate_entity in [none, '', 'none', 'None'] or not (home_ok | trim | bool(false)) %}
+            {{ false }}
+          {% elif trigger.id == 'climate' %}
+            {{ true }}
+          {% elif trigger.id != 'catchup' %}
+            {{ false }}
+          {% elif trigger.platform == 'state' and trigger.from_state is not none and trigger.from_state.state == trigger.to_state.state %}
+            {{ false }}
+          {% else %}
+            {% set alarm_ts = as_timestamp(states(alarm_sensor), 0) %}
+            {% set mins = climate_minutes | float(0) %}
+            {% set now_ts = as_timestamp(now()) %}
+            {% set target = alarm_ts + (mins * 60) %}
+            {% set span = mins | abs * 60 %}
+            {% set window_end = alarm_ts if mins < 0 else target + span %}
+            {% set due = alarm_ts > 0 and span > 0 and span <= 14400 and now_ts >= target and now_ts < window_end %}
+            {% if trigger.platform == 'state' and trigger.from_state is not none %}
+              {% set old_ts = as_timestamp(trigger.from_state.state, 0) %}
+              {% set old_target = old_ts + (mins * 60) %}
+              {% set old_end = old_ts if mins < 0 else old_target + span %}
+              {% set was_due = old_ts > 0 and now_ts >= old_target and now_ts < old_end %}
+              {{ due and not was_due }}
+            {% else %}
+              {{ due }}
+            {% endif %}
+          {% endif %}
+  run_defrost: |
+          {% if not defrost_enabled or defrost_switch in [none, '', 'none', 'None'] or not (home_ok | trim | bool(false)) %}
+            {{ false }}
+          {% elif trigger.id == 'defrost' %}
+            {{ true }}
+          {% elif trigger.id != 'catchup' %}
+            {{ false }}
+          {% elif trigger.platform == 'state' and trigger.from_state is not none and trigger.from_state.state == trigger.to_state.state %}
+            {{ false }}
+          {% else %}
+            {% set alarm_ts = as_timestamp(states(alarm_sensor), 0) %}
+            {% set mins = defrost_minutes | float(0) %}
+            {% set now_ts = as_timestamp(now()) %}
+            {% set target = alarm_ts + (mins * 60) %}
+            {% set span = mins | abs * 60 %}
+            {% set window_end = alarm_ts if mins < 0 else target + span %}
+            {% set due = alarm_ts > 0 and span > 0 and span <= 14400 and now_ts >= target and now_ts < window_end %}
+            {% if trigger.platform == 'state' and trigger.from_state is not none %}
+              {% set old_ts = as_timestamp(trigger.from_state.state, 0) %}
+              {% set old_target = old_ts + (mins * 60) %}
+              {% set old_end = old_ts if mins < 0 else old_target + span %}
+              {% set was_due = old_ts > 0 and now_ts >= old_target and now_ts < old_end %}
+              {{ due and not was_due }}
+            {% else %}
+              {{ due }}
+            {% endif %}
+          {% endif %}
+  run_steering: |
+          {% if not steering_enabled or steering_switch in [none, '', 'none', 'None'] or not (home_ok | trim | bool(false)) %}
+            {{ false }}
+          {% elif trigger.id == 'steering' %}
+            {{ true }}
+          {% elif trigger.id != 'catchup' %}
+            {{ false }}
+          {% elif trigger.platform == 'state' and trigger.from_state is not none and trigger.from_state.state == trigger.to_state.state %}
+            {{ false }}
+          {% else %}
+            {% set alarm_ts = as_timestamp(states(alarm_sensor), 0) %}
+            {% set mins = steering_minutes | float(0) %}
+            {% set now_ts = as_timestamp(now()) %}
+            {% set target = alarm_ts + (mins * 60) %}
+            {% set span = mins | abs * 60 %}
+            {% set window_end = alarm_ts if mins < 0 else target + span %}
+            {% set due = alarm_ts > 0 and span > 0 and span <= 14400 and now_ts >= target and now_ts < window_end %}
+            {% if trigger.platform == 'state' and trigger.from_state is not none %}
+              {% set old_ts = as_timestamp(trigger.from_state.state, 0) %}
+              {% set old_target = old_ts + (mins * 60) %}
+              {% set old_end = old_ts if mins < 0 else old_target + span %}
+              {% set was_due = old_ts > 0 and now_ts >= old_target and now_ts < old_end %}
+              {{ due and not was_due }}
+            {% else %}
+              {{ due }}
+            {% endif %}
+          {% endif %}
+  run_seat_fl: |
+          {% if not seat_fl_enabled or seat_fl_select in [none, '', 'none', 'None'] or not (home_ok | trim | bool(false)) %}
+            {{ false }}
+          {% elif trigger.id == 'seat_fl' %}
+            {{ true }}
+          {% elif trigger.id != 'catchup' %}
+            {{ false }}
+          {% elif trigger.platform == 'state' and trigger.from_state is not none and trigger.from_state.state == trigger.to_state.state %}
+            {{ false }}
+          {% else %}
+            {% set alarm_ts = as_timestamp(states(alarm_sensor), 0) %}
+            {% set mins = seat_fl_minutes | float(0) %}
+            {% set now_ts = as_timestamp(now()) %}
+            {% set target = alarm_ts + (mins * 60) %}
+            {% set span = mins | abs * 60 %}
+            {% set window_end = alarm_ts if mins < 0 else target + span %}
+            {% set due = alarm_ts > 0 and span > 0 and span <= 14400 and now_ts >= target and now_ts < window_end %}
+            {% if trigger.platform == 'state' and trigger.from_state is not none %}
+              {% set old_ts = as_timestamp(trigger.from_state.state, 0) %}
+              {% set old_target = old_ts + (mins * 60) %}
+              {% set old_end = old_ts if mins < 0 else old_target + span %}
+              {% set was_due = old_ts > 0 and now_ts >= old_target and now_ts < old_end %}
+              {{ due and not was_due }}
+            {% else %}
+              {{ due }}
+            {% endif %}
+          {% endif %}
+  run_seat_fr: |
+          {% if not seat_fr_enabled or seat_fr_select in [none, '', 'none', 'None'] or not (home_ok | trim | bool(false)) %}
+            {{ false }}
+          {% elif trigger.id == 'seat_fr' %}
+            {{ true }}
+          {% elif trigger.id != 'catchup' %}
+            {{ false }}
+          {% elif trigger.platform == 'state' and trigger.from_state is not none and trigger.from_state.state == trigger.to_state.state %}
+            {{ false }}
+          {% else %}
+            {% set alarm_ts = as_timestamp(states(alarm_sensor), 0) %}
+            {% set mins = seat_fr_minutes | float(0) %}
+            {% set now_ts = as_timestamp(now()) %}
+            {% set target = alarm_ts + (mins * 60) %}
+            {% set span = mins | abs * 60 %}
+            {% set window_end = alarm_ts if mins < 0 else target + span %}
+            {% set due = alarm_ts > 0 and span > 0 and span <= 14400 and now_ts >= target and now_ts < window_end %}
+            {% if trigger.platform == 'state' and trigger.from_state is not none %}
+              {% set old_ts = as_timestamp(trigger.from_state.state, 0) %}
+              {% set old_target = old_ts + (mins * 60) %}
+              {% set old_end = old_ts if mins < 0 else old_target + span %}
+              {% set was_due = old_ts > 0 and now_ts >= old_target and now_ts < old_end %}
+              {{ due and not was_due }}
+            {% else %}
+              {{ due }}
+            {% endif %}
+          {% endif %}
+  run_seat_rl: |
+          {% if not seat_rl_enabled or seat_rl_select in [none, '', 'none', 'None'] or not (home_ok | trim | bool(false)) %}
+            {{ false }}
+          {% elif trigger.id == 'seat_rl' %}
+            {{ true }}
+          {% elif trigger.id != 'catchup' %}
+            {{ false }}
+          {% elif trigger.platform == 'state' and trigger.from_state is not none and trigger.from_state.state == trigger.to_state.state %}
+            {{ false }}
+          {% else %}
+            {% set alarm_ts = as_timestamp(states(alarm_sensor), 0) %}
+            {% set mins = seat_rl_minutes | float(0) %}
+            {% set now_ts = as_timestamp(now()) %}
+            {% set target = alarm_ts + (mins * 60) %}
+            {% set span = mins | abs * 60 %}
+            {% set window_end = alarm_ts if mins < 0 else target + span %}
+            {% set due = alarm_ts > 0 and span > 0 and span <= 14400 and now_ts >= target and now_ts < window_end %}
+            {% if trigger.platform == 'state' and trigger.from_state is not none %}
+              {% set old_ts = as_timestamp(trigger.from_state.state, 0) %}
+              {% set old_target = old_ts + (mins * 60) %}
+              {% set old_end = old_ts if mins < 0 else old_target + span %}
+              {% set was_due = old_ts > 0 and now_ts >= old_target and now_ts < old_end %}
+              {{ due and not was_due }}
+            {% else %}
+              {{ due }}
+            {% endif %}
+          {% endif %}
+  run_seat_rr: |
+          {% if not seat_rr_enabled or seat_rr_select in [none, '', 'none', 'None'] or not (home_ok | trim | bool(false)) %}
+            {{ false }}
+          {% elif trigger.id == 'seat_rr' %}
+            {{ true }}
+          {% elif trigger.id != 'catchup' %}
+            {{ false }}
+          {% elif trigger.platform == 'state' and trigger.from_state is not none and trigger.from_state.state == trigger.to_state.state %}
+            {{ false }}
+          {% else %}
+            {% set alarm_ts = as_timestamp(states(alarm_sensor), 0) %}
+            {% set mins = seat_rr_minutes | float(0) %}
+            {% set now_ts = as_timestamp(now()) %}
+            {% set target = alarm_ts + (mins * 60) %}
+            {% set span = mins | abs * 60 %}
+            {% set window_end = alarm_ts if mins < 0 else target + span %}
+            {% set due = alarm_ts > 0 and span > 0 and span <= 14400 and now_ts >= target and now_ts < window_end %}
+            {% if trigger.platform == 'state' and trigger.from_state is not none %}
+              {% set old_ts = as_timestamp(trigger.from_state.state, 0) %}
+              {% set old_target = old_ts + (mins * 60) %}
+              {% set old_end = old_ts if mins < 0 else old_target + span %}
+              {% set was_due = old_ts > 0 and now_ts >= old_target and now_ts < old_end %}
+              {{ due and not was_due }}
+            {% else %}
+              {{ due }}
+            {% endif %}
+          {% endif %}
+  run_extra_1: |
+          {% if not extra_1_enabled or not (home_ok | trim | bool(false)) %}
+            {{ false }}
+          {% elif trigger.id == 'extra_1' %}
+            {{ true }}
+          {% elif trigger.id != 'catchup' %}
+            {{ false }}
+          {% elif trigger.platform == 'state' and trigger.from_state is not none and trigger.from_state.state == trigger.to_state.state %}
+            {{ false }}
+          {% else %}
+            {% set alarm_ts = as_timestamp(states(alarm_sensor), 0) %}
+            {% set mins = extra_1_minutes | float(0) %}
+            {% set now_ts = as_timestamp(now()) %}
+            {% set target = alarm_ts + (mins * 60) %}
+            {% set span = mins | abs * 60 %}
+            {% set window_end = alarm_ts if mins < 0 else target + span %}
+            {% set due = alarm_ts > 0 and span > 0 and span <= 14400 and now_ts >= target and now_ts < window_end %}
+            {% if trigger.platform == 'state' and trigger.from_state is not none %}
+              {% set old_ts = as_timestamp(trigger.from_state.state, 0) %}
+              {% set old_target = old_ts + (mins * 60) %}
+              {% set old_end = old_ts if mins < 0 else old_target + span %}
+              {% set was_due = old_ts > 0 and now_ts >= old_target and now_ts < old_end %}
+              {{ due and not was_due }}
+            {% else %}
+              {{ due }}
+            {% endif %}
+          {% endif %}
+  run_extra_2: |
+          {% if not extra_2_enabled or not (home_ok | trim | bool(false)) %}
+            {{ false }}
+          {% elif trigger.id == 'extra_2' %}
+            {{ true }}
+          {% elif trigger.id != 'catchup' %}
+            {{ false }}
+          {% elif trigger.platform == 'state' and trigger.from_state is not none and trigger.from_state.state == trigger.to_state.state %}
+            {{ false }}
+          {% else %}
+            {% set alarm_ts = as_timestamp(states(alarm_sensor), 0) %}
+            {% set mins = extra_2_minutes | float(0) %}
+            {% set now_ts = as_timestamp(now()) %}
+            {% set target = alarm_ts + (mins * 60) %}
+            {% set span = mins | abs * 60 %}
+            {% set window_end = alarm_ts if mins < 0 else target + span %}
+            {% set due = alarm_ts > 0 and span > 0 and span <= 14400 and now_ts >= target and now_ts < window_end %}
+            {% if trigger.platform == 'state' and trigger.from_state is not none %}
+              {% set old_ts = as_timestamp(trigger.from_state.state, 0) %}
+              {% set old_target = old_ts + (mins * 60) %}
+              {% set old_end = old_ts if mins < 0 else old_target + span %}
+              {% set was_due = old_ts > 0 and now_ts >= old_target and now_ts < old_end %}
+              {{ due and not was_due }}
+            {% else %}
+              {{ due }}
+            {% endif %}
+          {% endif %}
+
+actions:
+  - if:
+      - condition: template
+        value_template: "{{ run_climate | trim | bool(false) }}"
+    then:
+      - alias: Temperature allows climate
+        condition: template
+        value_template: |
+          {% set raw_in = states(climate_interior_sensor) %}
+          {% set interior = raw_in | float(none) %}
+          {% set interior_blocks = climate_interior_guard and climate_interior_sensor not in [none, '', 'none', 'None'] and raw_in not in ['unknown', 'unavailable', 'none', ''] and interior is not none and interior > (climate_interior_above | float(22)) %}
+          {% if interior_blocks %}
+            {{ false }}
+          {% elif not climate_temp_guard %}
+            {{ true }}
+          {% else %}
+            {% set raw_temp = states(climate_temp_sensor) %}
+            {% if climate_temp_sensor in [none, '', 'none', 'None'] or raw_temp in ['unknown', 'unavailable', 'none', ''] %}
+              {{ true }}
+            {% else %}
+              {% set temp = raw_temp | float(none) %}
+              {% set heat_above = climate_skip_heat_above | float(15) %}
+              {% set cool_below = climate_skip_cool_below | float(24) %}
+              {% if temp is none %}
+                {{ true }}
+              {% elif climate_hvac_mode == 'heat' %}
+                {{ temp <= heat_above }}
+              {% elif climate_hvac_mode == 'cool' %}
+                {{ temp >= cool_below }}
+              {% elif climate_hvac_mode in ['heat_cool', 'auto'] %}
+                {{ temp <= heat_above or temp >= cool_below }}
+              {% else %}
+                {{ true }}
+              {% endif %}
+            {% endif %}
+          {% endif %}
+      - choose:
+          - conditions:
+              - condition: template
+                value_template: "{{ climate_hvac_mode == 'turn_on' and not climate_set_temperature }}"
+            sequence:
+              - alias: Turn on climate
+                action: climate.turn_on
+                continue_on_error: true
+                target:
+                  entity_id: "{{ climate_entity }}"
+          - conditions:
+              - condition: template
+                value_template: "{{ climate_hvac_mode != 'turn_on' and climate_set_temperature }}"
+            sequence:
+              - alias: Set climate mode and temperature
+                action: climate.set_temperature
+                continue_on_error: true
+                target:
+                  entity_id: "{{ climate_entity }}"
+                data:
+                  temperature: "{{ climate_temperature | float }}"
+                  hvac_mode: "{{ climate_hvac_mode }}"
+          - conditions:
+              - condition: template
+                value_template: "{{ climate_hvac_mode == 'turn_on' and climate_set_temperature }}"
+            sequence:
+              - alias: Turn on climate
+                action: climate.turn_on
+                continue_on_error: true
+                target:
+                  entity_id: "{{ climate_entity }}"
+              - delay:
+                  seconds: 2
+              - alias: Set temperature
+                action: climate.set_temperature
+                continue_on_error: true
+                target:
+                  entity_id: "{{ climate_entity }}"
+                data:
+                  temperature: "{{ climate_temperature | float }}"
+        default:
+          - alias: Set climate mode
+            action: climate.set_hvac_mode
+            continue_on_error: true
+            target:
+              entity_id: "{{ climate_entity }}"
+            data:
+              hvac_mode: "{{ climate_hvac_mode }}"
+      - if:
+          - condition: template
+            value_template: |
+              {% set off = climate_run_for if climate_run_for is mapping else {} %}
+              {% set secs = (off.hours | default(0) | float(0)) * 3600 + (off.minutes | default(0) | float(0)) * 60 + (off.seconds | default(0) | float(0)) %}
+              {{ secs > 0 }}
+        then:
+          - delay:
+              hours: "{{ climate_run_for.hours | default(0) | int(0) }}"
+              minutes: "{{ climate_run_for.minutes | default(0) | int(0) }}"
+              seconds: "{{ climate_run_for.seconds | default(0) | int(0) }}"
+          - alias: Turn off climate
+            action: climate.turn_off
+            continue_on_error: true
+            target:
+              entity_id: "{{ climate_entity }}"
+  - if:
+      - condition: template
+        value_template: "{{ run_defrost | trim | bool(false) }}"
+    then:
+      - alias: Temperature allows defrost
+        condition: template
+        value_template: |
+          {% set raw_in = states(defrost_interior_sensor) %}
+          {% set interior = raw_in | float(none) %}
+          {% set interior_blocks = defrost_interior_guard and defrost_interior_sensor not in [none, '', 'none', 'None'] and raw_in not in ['unknown', 'unavailable', 'none', ''] and interior is not none and interior > (defrost_interior_above | float(22)) %}
+          {% if interior_blocks %}
+            {{ false }}
+          {% elif not defrost_temp_guard %}
+            {{ true }}
+          {% else %}
+            {% set raw_temp = states(defrost_temp_sensor) %}
+            {% if defrost_temp_sensor in [none, '', 'none', 'None'] or raw_temp in ['unknown', 'unavailable', 'none', ''] %}
+              {{ true }}
+            {% else %}
+              {% set temp = raw_temp | float(none) %}
+              {% if temp is none %}
+                {{ true }}
+              {% else %}
+                {{ temp <= (defrost_skip_heat_above | float(5)) }}
+              {% endif %}
+            {% endif %}
+          {% endif %}
+      - alias: Turn on defrost
+        action: switch.turn_on
+        continue_on_error: true
+        target:
+          entity_id: "{{ defrost_switch }}"
+      - if:
+          - condition: template
+            value_template: |
+              {% set off = defrost_run_for if defrost_run_for is mapping else {} %}
+              {% set secs = (off.hours | default(0) | float(0)) * 3600 + (off.minutes | default(0) | float(0)) * 60 + (off.seconds | default(0) | float(0)) %}
+              {{ secs > 0 }}
+        then:
+          - delay:
+              hours: "{{ defrost_run_for.hours | default(0) | int(0) }}"
+              minutes: "{{ defrost_run_for.minutes | default(0) | int(0) }}"
+              seconds: "{{ defrost_run_for.seconds | default(0) | int(0) }}"
+          - alias: Turn off defrost
+            action: switch.turn_off
+            continue_on_error: true
+            target:
+              entity_id: "{{ defrost_switch }}"
+  - if:
+      - condition: template
+        value_template: "{{ run_steering | trim | bool(false) }}"
+    then:
+      - alias: Turn on steering heater
+        action: switch.turn_on
+        continue_on_error: true
+        target:
+          entity_id: "{{ steering_switch }}"
+  - if:
+      - condition: template
+        value_template: "{{ run_seat_fl | trim | bool(false) }}"
+    then:
+      - alias: Front left seat
+        action: select.select_option
+        continue_on_error: true
+        target:
+          entity_id: "{{ seat_fl_select }}"
+        data:
+          option: "{{ seat_fl_level }}"
+  - if:
+      - condition: template
+        value_template: "{{ run_seat_fr | trim | bool(false) }}"
+    then:
+      - alias: Front right seat
+        action: select.select_option
+        continue_on_error: true
+        target:
+          entity_id: "{{ seat_fr_select }}"
+        data:
+          option: "{{ seat_fr_level }}"
+  - if:
+      - condition: template
+        value_template: "{{ run_seat_rl | trim | bool(false) }}"
+    then:
+      - alias: Rear left seat
+        action: select.select_option
+        continue_on_error: true
+        target:
+          entity_id: "{{ seat_rl_select }}"
+        data:
+          option: "{{ seat_rl_level }}"
+  - if:
+      - condition: template
+        value_template: "{{ run_seat_rr | trim | bool(false) }}"
+    then:
+      - alias: Rear right seat
+        action: select.select_option
+        continue_on_error: true
+        target:
+          entity_id: "{{ seat_rr_select }}"
+        data:
+          option: "{{ seat_rr_level }}"
+  - if:
+      - condition: template
+        value_template: "{{ run_extra_1 | trim | bool(false) }}"
+    then: !input extra_1_actions
+  - if:
+      - condition: template
+        value_template: "{{ run_extra_2 | trim | bool(false) }}"
+    then: !input extra_2_actions
