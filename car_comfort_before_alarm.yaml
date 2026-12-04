@@ -7,10 +7,10 @@ blueprint:
     you open it. Leave a block's switch off and that feature never runs.
 
     The alarm must be a timestamp sensor (phone next alarm, or a template
-    sensor). Each feature has minutes from that timestamp. A negative
-    number is before the alarm, so -15 is 15 minutes before. A positive
-    number is after it. 0 is at the alarm. Home Assistant schedules that
-    exact time.
+    sensor). Climate and defrost have a Before or After choice, then a
+    number of minutes. 15 and Before starts the car 15 minutes before the
+    alarm. The other features are always before the alarm. 0 means at the
+    alarm time.
 
     Climate and defrost can each turn themselves off after a run time.
     0 leaves them on. They run at the same time as the other features, so
@@ -22,11 +22,9 @@ blueprint:
     limit on that sensor. It does not cool. If a sensor is unavailable,
     that check is skipped and the feature still runs.
 
-    The previous version added a positive offset, so climate was set for
-    after the alarm and looked like it never started. Defaults are
-    negative again. If you set the alarm after that moment, or you get
-    home while the window is still open, it runs then. Catch-up is
-    limited to 4 hours.
+    It runs in the minute of that time. If you set the alarm later than
+    that minute, and the alarm is still ahead, it runs then. A restart
+    only catches up if that minute was in the last 3 minutes.
 
     In the extra actions, `alarm_at` is the alarm timestamp.
 
@@ -98,14 +96,25 @@ blueprint:
           selector:
             entity:
               domain: climate
-        climate_minutes:
-          name: Minutes from alarm
-          description: Negative is before the alarm. -15 starts 15 minutes before.
-          default: -15
+        climate_when:
+          name: When
+          default: before
+          selector:
+            select:
+              mode: dropdown
+              options:
+                - label: Before the alarm
+                  value: before
+                - label: After the alarm
+                  value: after
+        climate_amount:
+          name: Minutes
+          description: How many minutes before or after the alarm.
+          default: 15
           selector:
             number:
-              min: -720
-              max: 720
+              min: 0
+              max: 240
               step: 1
               mode: box
               unit_of_measurement: min
@@ -238,14 +247,25 @@ blueprint:
           selector:
             entity:
               domain: switch
-        defrost_minutes:
-          name: Minutes from alarm
-          description: Negative is before the alarm. -10 starts 10 minutes before.
-          default: -10
+        defrost_when:
+          name: When
+          default: before
+          selector:
+            select:
+              mode: dropdown
+              options:
+                - label: Before the alarm
+                  value: before
+                - label: After the alarm
+                  value: after
+        defrost_amount:
+          name: Minutes
+          description: How many minutes before or after the alarm.
+          default: 10
           selector:
             number:
-              min: -720
-              max: 720
+              min: 0
+              max: 240
               step: 1
               mode: box
               unit_of_measurement: min
@@ -330,14 +350,14 @@ blueprint:
           selector:
             entity:
               domain: switch
-        steering_minutes:
-          name: Minutes from alarm
-          description: Negative is before the alarm. -5 starts 5 minutes before.
-          default: -5
+        steering_amount:
+          name: Minutes
+          description: How many minutes before the alarm.
+          default: 5
           selector:
             number:
-              min: -720
-              max: 720
+              min: 0
+              max: 240
               step: 1
               mode: box
               unit_of_measurement: min
@@ -381,14 +401,14 @@ blueprint:
                   value: "2"
                 - label: "3"
                   value: "3"
-        seat_fl_minutes:
-          name: Minutes from alarm
-          description: Negative is before the alarm. -10 starts 10 minutes before.
-          default: -10
+        seat_fl_amount:
+          name: Minutes
+          description: How many minutes before the alarm.
+          default: 10
           selector:
             number:
-              min: -720
-              max: 720
+              min: 0
+              max: 240
               step: 1
               mode: box
               unit_of_measurement: min
@@ -426,14 +446,14 @@ blueprint:
                   value: "2"
                 - label: "3"
                   value: "3"
-        seat_fr_minutes:
-          name: Minutes from alarm
-          description: Negative is before the alarm. -10 starts 10 minutes before.
-          default: -10
+        seat_fr_amount:
+          name: Minutes
+          description: How many minutes before the alarm.
+          default: 10
           selector:
             number:
-              min: -720
-              max: 720
+              min: 0
+              max: 240
               step: 1
               mode: box
               unit_of_measurement: min
@@ -471,14 +491,14 @@ blueprint:
                   value: "2"
                 - label: "3"
                   value: "3"
-        seat_rl_minutes:
-          name: Minutes from alarm
-          description: Negative is before the alarm. -10 starts 10 minutes before.
-          default: -10
+        seat_rl_amount:
+          name: Minutes
+          description: How many minutes before the alarm.
+          default: 10
           selector:
             number:
-              min: -720
-              max: 720
+              min: 0
+              max: 240
               step: 1
               mode: box
               unit_of_measurement: min
@@ -516,14 +536,14 @@ blueprint:
                   value: "2"
                 - label: "3"
                   value: "3"
-        seat_rr_minutes:
-          name: Minutes from alarm
-          description: Negative is before the alarm. -10 starts 10 minutes before.
-          default: -10
+        seat_rr_amount:
+          name: Minutes
+          description: How many minutes before the alarm.
+          default: 10
           selector:
             number:
-              min: -720
-              max: 720
+              min: 0
+              max: 240
               step: 1
               mode: box
               unit_of_measurement: min
@@ -539,14 +559,14 @@ blueprint:
           default: false
           selector:
             boolean:
-        extra_1_minutes:
-          name: Minutes from alarm
-          description: Negative is before the alarm. -10 starts 10 minutes before.
-          default: -10
+        extra_1_amount:
+          name: Minutes
+          description: How many minutes before the alarm.
+          default: 10
           selector:
             number:
-              min: -720
-              max: 720
+              min: 0
+              max: 240
               step: 1
               mode: box
               unit_of_measurement: min
@@ -561,14 +581,14 @@ blueprint:
           default: false
           selector:
             boolean:
-        extra_2_minutes:
-          name: Minutes from alarm
-          description: Negative is before the alarm. -10 starts 10 minutes before.
-          default: -10
+        extra_2_amount:
+          name: Minutes
+          description: How many minutes before the alarm.
+          default: 10
           selector:
             number:
-              min: -720
-              max: 720
+              min: 0
+              max: 240
               step: 1
               mode: box
               unit_of_measurement: min
@@ -590,7 +610,8 @@ trigger_variables:
   presence_match: !input presence_match
   climate_enabled: !input climate_enabled
   climate_entity: !input climate_entity
-  climate_minutes: !input climate_minutes
+  climate_when: !input climate_when
+  climate_amount: !input climate_amount
   climate_run_for: !input climate_run_for
   climate_hvac_mode: !input climate_hvac_mode
   climate_set_temperature: !input climate_set_temperature
@@ -604,7 +625,8 @@ trigger_variables:
   climate_interior_above: !input climate_interior_above
   defrost_enabled: !input defrost_enabled
   defrost_switch: !input defrost_switch
-  defrost_minutes: !input defrost_minutes
+  defrost_when: !input defrost_when
+  defrost_amount: !input defrost_amount
   defrost_run_for: !input defrost_run_for
   defrost_temp_guard: !input defrost_temp_guard
   defrost_temp_sensor: !input defrost_temp_sensor
@@ -614,92 +636,173 @@ trigger_variables:
   defrost_interior_above: !input defrost_interior_above
   steering_enabled: !input steering_enabled
   steering_switch: !input steering_switch
-  steering_minutes: !input steering_minutes
+  steering_amount: !input steering_amount
   seat_fl_enabled: !input seat_fl_enabled
   seat_fl_select: !input seat_fl_select
   seat_fl_level: !input seat_fl_level
-  seat_fl_minutes: !input seat_fl_minutes
+  seat_fl_amount: !input seat_fl_amount
   seat_fr_enabled: !input seat_fr_enabled
   seat_fr_select: !input seat_fr_select
   seat_fr_level: !input seat_fr_level
-  seat_fr_minutes: !input seat_fr_minutes
+  seat_fr_amount: !input seat_fr_amount
   seat_rl_enabled: !input seat_rl_enabled
   seat_rl_select: !input seat_rl_select
   seat_rl_level: !input seat_rl_level
-  seat_rl_minutes: !input seat_rl_minutes
+  seat_rl_amount: !input seat_rl_amount
   seat_rr_enabled: !input seat_rr_enabled
   seat_rr_select: !input seat_rr_select
   seat_rr_level: !input seat_rr_level
-  seat_rr_minutes: !input seat_rr_minutes
+  seat_rr_amount: !input seat_rr_amount
   extra_1_enabled: !input extra_1_enabled
-  extra_1_minutes: !input extra_1_minutes
+  extra_1_amount: !input extra_1_amount
   extra_2_enabled: !input extra_2_enabled
-  extra_2_minutes: !input extra_2_minutes
+  extra_2_amount: !input extra_2_amount
 
 triggers:
-  - trigger: time
+  - trigger: template
     id: climate
     alias: Climate
-    at:
-      entity_id: !input alarm_sensor
-      offset:
-        minutes: !input climate_minutes
-  - trigger: time
+    value_template: |
+      {% set raw = states(alarm_sensor) %}
+      {% set alarm = as_timestamp(raw, 0) %}
+      {% set mins = climate_amount | float(15) | abs %}
+      {% set signed = mins if climate_when == 'after' else -mins %}
+      {% if alarm < 1 or raw in ['unknown', 'unavailable', 'none', ''] %}
+        {{ false }}
+      {% else %}
+        {% set target = alarm + (signed * 60) %}
+        {% set now_min = (as_timestamp(now()) // 60) | int %}
+        {% set target_min = (target // 60) | int %}
+        {{ now_min == target_min }}
+      {% endif %}
+  - trigger: template
     id: defrost
     alias: Defrost
-    at:
-      entity_id: !input alarm_sensor
-      offset:
-        minutes: !input defrost_minutes
-  - trigger: time
+    value_template: |
+      {% set raw = states(alarm_sensor) %}
+      {% set alarm = as_timestamp(raw, 0) %}
+      {% set mins = defrost_amount | float(10) | abs %}
+      {% set signed = mins if defrost_when == 'after' else -mins %}
+      {% if alarm < 1 or raw in ['unknown', 'unavailable', 'none', ''] %}
+        {{ false }}
+      {% else %}
+        {% set target = alarm + (signed * 60) %}
+        {% set now_min = (as_timestamp(now()) // 60) | int %}
+        {% set target_min = (target // 60) | int %}
+        {{ now_min == target_min }}
+      {% endif %}
+  - trigger: template
     id: steering
     alias: Steering wheel
-    at:
-      entity_id: !input alarm_sensor
-      offset:
-        minutes: !input steering_minutes
-  - trigger: time
+    value_template: |
+      {% set raw = states(alarm_sensor) %}
+      {% set alarm = as_timestamp(raw, 0) %}
+      {% set mins = steering_amount | float(5) | abs %}
+      {% set signed = -mins %}
+      {% if alarm < 1 or raw in ['unknown', 'unavailable', 'none', ''] %}
+        {{ false }}
+      {% else %}
+        {% set target = alarm + (signed * 60) %}
+        {% set now_min = (as_timestamp(now()) // 60) | int %}
+        {% set target_min = (target // 60) | int %}
+        {{ now_min == target_min }}
+      {% endif %}
+  - trigger: template
     id: seat_fl
     alias: Front left seat
-    at:
-      entity_id: !input alarm_sensor
-      offset:
-        minutes: !input seat_fl_minutes
-  - trigger: time
+    value_template: |
+      {% set raw = states(alarm_sensor) %}
+      {% set alarm = as_timestamp(raw, 0) %}
+      {% set mins = seat_fl_amount | float(10) | abs %}
+      {% set signed = -mins %}
+      {% if alarm < 1 or raw in ['unknown', 'unavailable', 'none', ''] %}
+        {{ false }}
+      {% else %}
+        {% set target = alarm + (signed * 60) %}
+        {% set now_min = (as_timestamp(now()) // 60) | int %}
+        {% set target_min = (target // 60) | int %}
+        {{ now_min == target_min }}
+      {% endif %}
+  - trigger: template
     id: seat_fr
     alias: Front right seat
-    at:
-      entity_id: !input alarm_sensor
-      offset:
-        minutes: !input seat_fr_minutes
-  - trigger: time
+    value_template: |
+      {% set raw = states(alarm_sensor) %}
+      {% set alarm = as_timestamp(raw, 0) %}
+      {% set mins = seat_fr_amount | float(10) | abs %}
+      {% set signed = -mins %}
+      {% if alarm < 1 or raw in ['unknown', 'unavailable', 'none', ''] %}
+        {{ false }}
+      {% else %}
+        {% set target = alarm + (signed * 60) %}
+        {% set now_min = (as_timestamp(now()) // 60) | int %}
+        {% set target_min = (target // 60) | int %}
+        {{ now_min == target_min }}
+      {% endif %}
+  - trigger: template
     id: seat_rl
     alias: Rear left seat
-    at:
-      entity_id: !input alarm_sensor
-      offset:
-        minutes: !input seat_rl_minutes
-  - trigger: time
+    value_template: |
+      {% set raw = states(alarm_sensor) %}
+      {% set alarm = as_timestamp(raw, 0) %}
+      {% set mins = seat_rl_amount | float(10) | abs %}
+      {% set signed = -mins %}
+      {% if alarm < 1 or raw in ['unknown', 'unavailable', 'none', ''] %}
+        {{ false }}
+      {% else %}
+        {% set target = alarm + (signed * 60) %}
+        {% set now_min = (as_timestamp(now()) // 60) | int %}
+        {% set target_min = (target // 60) | int %}
+        {{ now_min == target_min }}
+      {% endif %}
+  - trigger: template
     id: seat_rr
     alias: Rear right seat
-    at:
-      entity_id: !input alarm_sensor
-      offset:
-        minutes: !input seat_rr_minutes
-  - trigger: time
+    value_template: |
+      {% set raw = states(alarm_sensor) %}
+      {% set alarm = as_timestamp(raw, 0) %}
+      {% set mins = seat_rr_amount | float(10) | abs %}
+      {% set signed = -mins %}
+      {% if alarm < 1 or raw in ['unknown', 'unavailable', 'none', ''] %}
+        {{ false }}
+      {% else %}
+        {% set target = alarm + (signed * 60) %}
+        {% set now_min = (as_timestamp(now()) // 60) | int %}
+        {% set target_min = (target // 60) | int %}
+        {{ now_min == target_min }}
+      {% endif %}
+  - trigger: template
     id: extra_1
     alias: Extra action 1
-    at:
-      entity_id: !input alarm_sensor
-      offset:
-        minutes: !input extra_1_minutes
-  - trigger: time
+    value_template: |
+      {% set raw = states(alarm_sensor) %}
+      {% set alarm = as_timestamp(raw, 0) %}
+      {% set mins = extra_1_amount | float(10) | abs %}
+      {% set signed = -mins %}
+      {% if alarm < 1 or raw in ['unknown', 'unavailable', 'none', ''] %}
+        {{ false }}
+      {% else %}
+        {% set target = alarm + (signed * 60) %}
+        {% set now_min = (as_timestamp(now()) // 60) | int %}
+        {% set target_min = (target // 60) | int %}
+        {{ now_min == target_min }}
+      {% endif %}
+  - trigger: template
     id: extra_2
     alias: Extra action 2
-    at:
-      entity_id: !input alarm_sensor
-      offset:
-        minutes: !input extra_2_minutes
+    value_template: |
+      {% set raw = states(alarm_sensor) %}
+      {% set alarm = as_timestamp(raw, 0) %}
+      {% set mins = extra_2_amount | float(10) | abs %}
+      {% set signed = -mins %}
+      {% if alarm < 1 or raw in ['unknown', 'unavailable', 'none', ''] %}
+        {{ false }}
+      {% else %}
+        {% set target = alarm + (signed * 60) %}
+        {% set now_min = (as_timestamp(now()) // 60) | int %}
+        {% set target_min = (target // 60) | int %}
+        {{ now_min == target_min }}
+      {% endif %}
   - trigger: state
     id: catchup
     alias: Alarm changed
@@ -712,22 +815,6 @@ triggers:
   - trigger: homeassistant
     id: catchup
     event: start
-
-  - trigger: event
-    id: catchup
-    event_type: automation_reloaded
-
-  - trigger: template
-    id: catchup
-    alias: Arrived home
-    value_template: |
-      {% if not presence_enabled %}
-        {{ false }}
-      {% else %}
-        {% set who = people if people is iterable and people is not string else ([people] if people else []) %}
-        {% set present = (expand(who) | selectattr('state', 'eq', 'home') | list | count) if who else 0 %}
-        {{ present > 0 and (presence_match != 'all' or present == (who | length)) }}
-      {% endif %}
 
 variables:
   alarm_at: "{{ states(alarm_sensor) }}"
@@ -745,21 +832,18 @@ variables:
           {% elif trigger.platform == 'state' and trigger.from_state is not none and trigger.from_state.state == trigger.to_state.state %}
             {{ false }}
           {% else %}
-            {% set alarm_ts = as_timestamp(states(alarm_sensor), 0) %}
-            {% set mins = climate_minutes | float(0) %}
+            {% set alarm = as_timestamp(states(alarm_sensor), 0) %}
+            {% set mins = climate_amount | float(15) | abs %}
+            {% set signed = mins if climate_when == 'after' else -mins %}
             {% set now_ts = as_timestamp(now()) %}
-            {% set target = alarm_ts + (mins * 60) %}
-            {% set span = mins | abs * 60 %}
-            {% set window_end = alarm_ts if mins < 0 else target + span %}
-            {% set due = alarm_ts > 0 and span > 0 and span <= 14400 and now_ts >= target and now_ts < window_end %}
-            {% if trigger.platform == 'state' and trigger.from_state is not none %}
-              {% set old_ts = as_timestamp(trigger.from_state.state, 0) %}
-              {% set old_target = old_ts + (mins * 60) %}
-              {% set old_end = old_ts if mins < 0 else old_target + span %}
-              {% set was_due = old_ts > 0 and now_ts >= old_target and now_ts < old_end %}
-              {{ due and not was_due }}
+            {% set target = alarm + (signed * 60) if alarm > 0 else 0 %}
+            {% set late = now_ts - target %}
+            {% if alarm < 1 or mins == 0 %}
+              {{ false }}
+            {% elif trigger.platform == 'homeassistant' %}
+              {{ late >= 0 and late < 180 }}
             {% else %}
-              {{ due }}
+              {{ alarm > now_ts and late >= 0 and late <= (mins * 60) and late <= 14400 }}
             {% endif %}
           {% endif %}
   run_defrost: |
@@ -772,21 +856,18 @@ variables:
           {% elif trigger.platform == 'state' and trigger.from_state is not none and trigger.from_state.state == trigger.to_state.state %}
             {{ false }}
           {% else %}
-            {% set alarm_ts = as_timestamp(states(alarm_sensor), 0) %}
-            {% set mins = defrost_minutes | float(0) %}
+            {% set alarm = as_timestamp(states(alarm_sensor), 0) %}
+            {% set mins = defrost_amount | float(10) | abs %}
+            {% set signed = mins if defrost_when == 'after' else -mins %}
             {% set now_ts = as_timestamp(now()) %}
-            {% set target = alarm_ts + (mins * 60) %}
-            {% set span = mins | abs * 60 %}
-            {% set window_end = alarm_ts if mins < 0 else target + span %}
-            {% set due = alarm_ts > 0 and span > 0 and span <= 14400 and now_ts >= target and now_ts < window_end %}
-            {% if trigger.platform == 'state' and trigger.from_state is not none %}
-              {% set old_ts = as_timestamp(trigger.from_state.state, 0) %}
-              {% set old_target = old_ts + (mins * 60) %}
-              {% set old_end = old_ts if mins < 0 else old_target + span %}
-              {% set was_due = old_ts > 0 and now_ts >= old_target and now_ts < old_end %}
-              {{ due and not was_due }}
+            {% set target = alarm + (signed * 60) if alarm > 0 else 0 %}
+            {% set late = now_ts - target %}
+            {% if alarm < 1 or mins == 0 %}
+              {{ false }}
+            {% elif trigger.platform == 'homeassistant' %}
+              {{ late >= 0 and late < 180 }}
             {% else %}
-              {{ due }}
+              {{ alarm > now_ts and late >= 0 and late <= (mins * 60) and late <= 14400 }}
             {% endif %}
           {% endif %}
   run_steering: |
@@ -799,21 +880,18 @@ variables:
           {% elif trigger.platform == 'state' and trigger.from_state is not none and trigger.from_state.state == trigger.to_state.state %}
             {{ false }}
           {% else %}
-            {% set alarm_ts = as_timestamp(states(alarm_sensor), 0) %}
-            {% set mins = steering_minutes | float(0) %}
+            {% set alarm = as_timestamp(states(alarm_sensor), 0) %}
+            {% set mins = steering_amount | float(5) | abs %}
+            {% set signed = -mins %}
             {% set now_ts = as_timestamp(now()) %}
-            {% set target = alarm_ts + (mins * 60) %}
-            {% set span = mins | abs * 60 %}
-            {% set window_end = alarm_ts if mins < 0 else target + span %}
-            {% set due = alarm_ts > 0 and span > 0 and span <= 14400 and now_ts >= target and now_ts < window_end %}
-            {% if trigger.platform == 'state' and trigger.from_state is not none %}
-              {% set old_ts = as_timestamp(trigger.from_state.state, 0) %}
-              {% set old_target = old_ts + (mins * 60) %}
-              {% set old_end = old_ts if mins < 0 else old_target + span %}
-              {% set was_due = old_ts > 0 and now_ts >= old_target and now_ts < old_end %}
-              {{ due and not was_due }}
+            {% set target = alarm + (signed * 60) if alarm > 0 else 0 %}
+            {% set late = now_ts - target %}
+            {% if alarm < 1 or mins == 0 %}
+              {{ false }}
+            {% elif trigger.platform == 'homeassistant' %}
+              {{ late >= 0 and late < 180 }}
             {% else %}
-              {{ due }}
+              {{ alarm > now_ts and late >= 0 and late <= (mins * 60) and late <= 14400 }}
             {% endif %}
           {% endif %}
   run_seat_fl: |
@@ -826,21 +904,18 @@ variables:
           {% elif trigger.platform == 'state' and trigger.from_state is not none and trigger.from_state.state == trigger.to_state.state %}
             {{ false }}
           {% else %}
-            {% set alarm_ts = as_timestamp(states(alarm_sensor), 0) %}
-            {% set mins = seat_fl_minutes | float(0) %}
+            {% set alarm = as_timestamp(states(alarm_sensor), 0) %}
+            {% set mins = seat_fl_amount | float(10) | abs %}
+            {% set signed = -mins %}
             {% set now_ts = as_timestamp(now()) %}
-            {% set target = alarm_ts + (mins * 60) %}
-            {% set span = mins | abs * 60 %}
-            {% set window_end = alarm_ts if mins < 0 else target + span %}
-            {% set due = alarm_ts > 0 and span > 0 and span <= 14400 and now_ts >= target and now_ts < window_end %}
-            {% if trigger.platform == 'state' and trigger.from_state is not none %}
-              {% set old_ts = as_timestamp(trigger.from_state.state, 0) %}
-              {% set old_target = old_ts + (mins * 60) %}
-              {% set old_end = old_ts if mins < 0 else old_target + span %}
-              {% set was_due = old_ts > 0 and now_ts >= old_target and now_ts < old_end %}
-              {{ due and not was_due }}
+            {% set target = alarm + (signed * 60) if alarm > 0 else 0 %}
+            {% set late = now_ts - target %}
+            {% if alarm < 1 or mins == 0 %}
+              {{ false }}
+            {% elif trigger.platform == 'homeassistant' %}
+              {{ late >= 0 and late < 180 }}
             {% else %}
-              {{ due }}
+              {{ alarm > now_ts and late >= 0 and late <= (mins * 60) and late <= 14400 }}
             {% endif %}
           {% endif %}
   run_seat_fr: |
@@ -853,21 +928,18 @@ variables:
           {% elif trigger.platform == 'state' and trigger.from_state is not none and trigger.from_state.state == trigger.to_state.state %}
             {{ false }}
           {% else %}
-            {% set alarm_ts = as_timestamp(states(alarm_sensor), 0) %}
-            {% set mins = seat_fr_minutes | float(0) %}
+            {% set alarm = as_timestamp(states(alarm_sensor), 0) %}
+            {% set mins = seat_fr_amount | float(10) | abs %}
+            {% set signed = -mins %}
             {% set now_ts = as_timestamp(now()) %}
-            {% set target = alarm_ts + (mins * 60) %}
-            {% set span = mins | abs * 60 %}
-            {% set window_end = alarm_ts if mins < 0 else target + span %}
-            {% set due = alarm_ts > 0 and span > 0 and span <= 14400 and now_ts >= target and now_ts < window_end %}
-            {% if trigger.platform == 'state' and trigger.from_state is not none %}
-              {% set old_ts = as_timestamp(trigger.from_state.state, 0) %}
-              {% set old_target = old_ts + (mins * 60) %}
-              {% set old_end = old_ts if mins < 0 else old_target + span %}
-              {% set was_due = old_ts > 0 and now_ts >= old_target and now_ts < old_end %}
-              {{ due and not was_due }}
+            {% set target = alarm + (signed * 60) if alarm > 0 else 0 %}
+            {% set late = now_ts - target %}
+            {% if alarm < 1 or mins == 0 %}
+              {{ false }}
+            {% elif trigger.platform == 'homeassistant' %}
+              {{ late >= 0 and late < 180 }}
             {% else %}
-              {{ due }}
+              {{ alarm > now_ts and late >= 0 and late <= (mins * 60) and late <= 14400 }}
             {% endif %}
           {% endif %}
   run_seat_rl: |
@@ -880,21 +952,18 @@ variables:
           {% elif trigger.platform == 'state' and trigger.from_state is not none and trigger.from_state.state == trigger.to_state.state %}
             {{ false }}
           {% else %}
-            {% set alarm_ts = as_timestamp(states(alarm_sensor), 0) %}
-            {% set mins = seat_rl_minutes | float(0) %}
+            {% set alarm = as_timestamp(states(alarm_sensor), 0) %}
+            {% set mins = seat_rl_amount | float(10) | abs %}
+            {% set signed = -mins %}
             {% set now_ts = as_timestamp(now()) %}
-            {% set target = alarm_ts + (mins * 60) %}
-            {% set span = mins | abs * 60 %}
-            {% set window_end = alarm_ts if mins < 0 else target + span %}
-            {% set due = alarm_ts > 0 and span > 0 and span <= 14400 and now_ts >= target and now_ts < window_end %}
-            {% if trigger.platform == 'state' and trigger.from_state is not none %}
-              {% set old_ts = as_timestamp(trigger.from_state.state, 0) %}
-              {% set old_target = old_ts + (mins * 60) %}
-              {% set old_end = old_ts if mins < 0 else old_target + span %}
-              {% set was_due = old_ts > 0 and now_ts >= old_target and now_ts < old_end %}
-              {{ due and not was_due }}
+            {% set target = alarm + (signed * 60) if alarm > 0 else 0 %}
+            {% set late = now_ts - target %}
+            {% if alarm < 1 or mins == 0 %}
+              {{ false }}
+            {% elif trigger.platform == 'homeassistant' %}
+              {{ late >= 0 and late < 180 }}
             {% else %}
-              {{ due }}
+              {{ alarm > now_ts and late >= 0 and late <= (mins * 60) and late <= 14400 }}
             {% endif %}
           {% endif %}
   run_seat_rr: |
@@ -907,21 +976,18 @@ variables:
           {% elif trigger.platform == 'state' and trigger.from_state is not none and trigger.from_state.state == trigger.to_state.state %}
             {{ false }}
           {% else %}
-            {% set alarm_ts = as_timestamp(states(alarm_sensor), 0) %}
-            {% set mins = seat_rr_minutes | float(0) %}
+            {% set alarm = as_timestamp(states(alarm_sensor), 0) %}
+            {% set mins = seat_rr_amount | float(10) | abs %}
+            {% set signed = -mins %}
             {% set now_ts = as_timestamp(now()) %}
-            {% set target = alarm_ts + (mins * 60) %}
-            {% set span = mins | abs * 60 %}
-            {% set window_end = alarm_ts if mins < 0 else target + span %}
-            {% set due = alarm_ts > 0 and span > 0 and span <= 14400 and now_ts >= target and now_ts < window_end %}
-            {% if trigger.platform == 'state' and trigger.from_state is not none %}
-              {% set old_ts = as_timestamp(trigger.from_state.state, 0) %}
-              {% set old_target = old_ts + (mins * 60) %}
-              {% set old_end = old_ts if mins < 0 else old_target + span %}
-              {% set was_due = old_ts > 0 and now_ts >= old_target and now_ts < old_end %}
-              {{ due and not was_due }}
+            {% set target = alarm + (signed * 60) if alarm > 0 else 0 %}
+            {% set late = now_ts - target %}
+            {% if alarm < 1 or mins == 0 %}
+              {{ false }}
+            {% elif trigger.platform == 'homeassistant' %}
+              {{ late >= 0 and late < 180 }}
             {% else %}
-              {{ due }}
+              {{ alarm > now_ts and late >= 0 and late <= (mins * 60) and late <= 14400 }}
             {% endif %}
           {% endif %}
   run_extra_1: |
@@ -934,21 +1000,18 @@ variables:
           {% elif trigger.platform == 'state' and trigger.from_state is not none and trigger.from_state.state == trigger.to_state.state %}
             {{ false }}
           {% else %}
-            {% set alarm_ts = as_timestamp(states(alarm_sensor), 0) %}
-            {% set mins = extra_1_minutes | float(0) %}
+            {% set alarm = as_timestamp(states(alarm_sensor), 0) %}
+            {% set mins = extra_1_amount | float(10) | abs %}
+            {% set signed = -mins %}
             {% set now_ts = as_timestamp(now()) %}
-            {% set target = alarm_ts + (mins * 60) %}
-            {% set span = mins | abs * 60 %}
-            {% set window_end = alarm_ts if mins < 0 else target + span %}
-            {% set due = alarm_ts > 0 and span > 0 and span <= 14400 and now_ts >= target and now_ts < window_end %}
-            {% if trigger.platform == 'state' and trigger.from_state is not none %}
-              {% set old_ts = as_timestamp(trigger.from_state.state, 0) %}
-              {% set old_target = old_ts + (mins * 60) %}
-              {% set old_end = old_ts if mins < 0 else old_target + span %}
-              {% set was_due = old_ts > 0 and now_ts >= old_target and now_ts < old_end %}
-              {{ due and not was_due }}
+            {% set target = alarm + (signed * 60) if alarm > 0 else 0 %}
+            {% set late = now_ts - target %}
+            {% if alarm < 1 or mins == 0 %}
+              {{ false }}
+            {% elif trigger.platform == 'homeassistant' %}
+              {{ late >= 0 and late < 180 }}
             {% else %}
-              {{ due }}
+              {{ alarm > now_ts and late >= 0 and late <= (mins * 60) and late <= 14400 }}
             {% endif %}
           {% endif %}
   run_extra_2: |
@@ -961,21 +1024,18 @@ variables:
           {% elif trigger.platform == 'state' and trigger.from_state is not none and trigger.from_state.state == trigger.to_state.state %}
             {{ false }}
           {% else %}
-            {% set alarm_ts = as_timestamp(states(alarm_sensor), 0) %}
-            {% set mins = extra_2_minutes | float(0) %}
+            {% set alarm = as_timestamp(states(alarm_sensor), 0) %}
+            {% set mins = extra_2_amount | float(10) | abs %}
+            {% set signed = -mins %}
             {% set now_ts = as_timestamp(now()) %}
-            {% set target = alarm_ts + (mins * 60) %}
-            {% set span = mins | abs * 60 %}
-            {% set window_end = alarm_ts if mins < 0 else target + span %}
-            {% set due = alarm_ts > 0 and span > 0 and span <= 14400 and now_ts >= target and now_ts < window_end %}
-            {% if trigger.platform == 'state' and trigger.from_state is not none %}
-              {% set old_ts = as_timestamp(trigger.from_state.state, 0) %}
-              {% set old_target = old_ts + (mins * 60) %}
-              {% set old_end = old_ts if mins < 0 else old_target + span %}
-              {% set was_due = old_ts > 0 and now_ts >= old_target and now_ts < old_end %}
-              {{ due and not was_due }}
+            {% set target = alarm + (signed * 60) if alarm > 0 else 0 %}
+            {% set late = now_ts - target %}
+            {% if alarm < 1 or mins == 0 %}
+              {{ false }}
+            {% elif trigger.platform == 'homeassistant' %}
+              {{ late >= 0 and late < 180 }}
             {% else %}
-              {{ due }}
+              {{ alarm > now_ts and late >= 0 and late <= (mins * 60) and late <= 14400 }}
             {% endif %}
           {% endif %}
 
