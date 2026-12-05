@@ -810,7 +810,7 @@ variables:
     {% set present = (expand(who) | selectattr('state', 'eq', 'home') | list | count) if who else 0 %}
     {{ (not presence_enabled) or (present > 0 and (presence_match != 'all' or present == (who | length))) }}
   run_climate: |
-          {% if not climate_enabled or climate_entity in [none, '', 'none', 'None'] or not (home_ok | trim | bool(false)) %}
+          {% if not climate_enabled or climate_entity in [none, '', 'none', 'None'] or not (home_ok | string | trim | lower in ['true', '1', 'yes', 'on']) %}
             {{ false }}
           {% elif trigger.id == 'climate' %}
             {{ true }}
@@ -835,7 +835,7 @@ variables:
             {% endif %}
           {% endif %}
   run_defrost: |
-          {% if not defrost_enabled or defrost_switch in [none, '', 'none', 'None'] or not (home_ok | trim | bool(false)) %}
+          {% if not defrost_enabled or defrost_switch in [none, '', 'none', 'None'] or not (home_ok | string | trim | lower in ['true', '1', 'yes', 'on']) %}
             {{ false }}
           {% elif trigger.id == 'defrost' %}
             {{ true }}
@@ -860,7 +860,7 @@ variables:
             {% endif %}
           {% endif %}
   run_steering: |
-          {% if not steering_enabled or steering_switch in [none, '', 'none', 'None'] or not (home_ok | trim | bool(false)) %}
+          {% if not steering_enabled or steering_switch in [none, '', 'none', 'None'] or not (home_ok | string | trim | lower in ['true', '1', 'yes', 'on']) %}
             {{ false }}
           {% elif trigger.id == 'steering' %}
             {{ true }}
@@ -885,7 +885,7 @@ variables:
             {% endif %}
           {% endif %}
   run_seat_fl: |
-          {% if not seat_fl_enabled or seat_fl_select in [none, '', 'none', 'None'] or not (home_ok | trim | bool(false)) %}
+          {% if not seat_fl_enabled or seat_fl_select in [none, '', 'none', 'None'] or not (home_ok | string | trim | lower in ['true', '1', 'yes', 'on']) %}
             {{ false }}
           {% elif trigger.id == 'seat_fl' %}
             {{ true }}
@@ -910,7 +910,7 @@ variables:
             {% endif %}
           {% endif %}
   run_seat_fr: |
-          {% if not seat_fr_enabled or seat_fr_select in [none, '', 'none', 'None'] or not (home_ok | trim | bool(false)) %}
+          {% if not seat_fr_enabled or seat_fr_select in [none, '', 'none', 'None'] or not (home_ok | string | trim | lower in ['true', '1', 'yes', 'on']) %}
             {{ false }}
           {% elif trigger.id == 'seat_fr' %}
             {{ true }}
@@ -935,7 +935,7 @@ variables:
             {% endif %}
           {% endif %}
   run_seat_rl: |
-          {% if not seat_rl_enabled or seat_rl_select in [none, '', 'none', 'None'] or not (home_ok | trim | bool(false)) %}
+          {% if not seat_rl_enabled or seat_rl_select in [none, '', 'none', 'None'] or not (home_ok | string | trim | lower in ['true', '1', 'yes', 'on']) %}
             {{ false }}
           {% elif trigger.id == 'seat_rl' %}
             {{ true }}
@@ -960,7 +960,7 @@ variables:
             {% endif %}
           {% endif %}
   run_seat_rr: |
-          {% if not seat_rr_enabled or seat_rr_select in [none, '', 'none', 'None'] or not (home_ok | trim | bool(false)) %}
+          {% if not seat_rr_enabled or seat_rr_select in [none, '', 'none', 'None'] or not (home_ok | string | trim | lower in ['true', '1', 'yes', 'on']) %}
             {{ false }}
           {% elif trigger.id == 'seat_rr' %}
             {{ true }}
@@ -985,7 +985,7 @@ variables:
             {% endif %}
           {% endif %}
   run_extra_1: |
-          {% if not extra_1_enabled or not (home_ok | trim | bool(false)) %}
+          {% if not extra_1_enabled or not (home_ok | string | trim | lower in ['true', '1', 'yes', 'on']) %}
             {{ false }}
           {% elif trigger.id == 'extra_1' %}
             {{ true }}
@@ -1010,7 +1010,7 @@ variables:
             {% endif %}
           {% endif %}
   run_extra_2: |
-          {% if not extra_2_enabled or not (home_ok | trim | bool(false)) %}
+          {% if not extra_2_enabled or not (home_ok | string | trim | lower in ['true', '1', 'yes', 'on']) %}
             {{ false }}
           {% elif trigger.id == 'extra_2' %}
             {{ true }}
@@ -1038,36 +1038,40 @@ variables:
 actions:
   - if:
       - condition: template
-        value_template: "{{ run_climate | trim | bool(false) }}"
+        value_template: "{{ (run_climate | string | trim | lower) in ['true', '1', 'yes', 'on'] }}"
     then:
       - alias: Temperature allows climate
         condition: template
         value_template: |
-          {% set raw_in = states(climate_interior_sensor) %}
-          {% set interior = raw_in | float(none) %}
-          {% set interior_blocks = climate_interior_guard and climate_interior_sensor not in [none, '', 'none', 'None'] and raw_in not in ['unknown', 'unavailable', 'none', ''] and interior is not none and interior > (climate_interior_above | float(22)) %}
-          {% if interior_blocks %}
-            {{ false }}
-          {% elif not climate_temp_guard %}
+          {% if not climate_interior_guard and not climate_temp_guard %}
             {{ true }}
           {% else %}
-            {% set raw_temp = states(climate_temp_sensor) %}
-            {% if climate_temp_sensor in [none, '', 'none', 'None'] or raw_temp in ['unknown', 'unavailable', 'none', ''] %}
+            {% set raw_in = states(climate_interior_sensor) %}
+            {% set interior = raw_in | float(none) %}
+            {% set interior_blocks = climate_interior_guard and climate_interior_sensor not in [none, '', 'none', 'None'] and raw_in not in ['unknown', 'unavailable', 'none', ''] and interior is not none and interior > (climate_interior_above | float(22)) %}
+            {% if interior_blocks %}
+              {{ false }}
+            {% elif not climate_temp_guard %}
               {{ true }}
             {% else %}
-              {% set temp = raw_temp | float(none) %}
-              {% set heat_above = climate_skip_heat_above | float(15) %}
-              {% set cool_below = climate_skip_cool_below | float(24) %}
-              {% if temp is none %}
+              {% set raw_temp = states(climate_temp_sensor) %}
+              {% if climate_temp_sensor in [none, '', 'none', 'None'] or raw_temp in ['unknown', 'unavailable', 'none', ''] %}
                 {{ true }}
-              {% elif climate_hvac_mode == 'heat' %}
-                {{ temp <= heat_above }}
-              {% elif climate_hvac_mode == 'cool' %}
-                {{ temp >= cool_below }}
-              {% elif climate_hvac_mode in ['heat_cool', 'auto'] %}
-                {{ temp <= heat_above or temp >= cool_below }}
               {% else %}
-                {{ true }}
+                {% set temp = raw_temp | float(none) %}
+                {% set heat_above = climate_skip_heat_above | float(15) %}
+                {% set cool_below = climate_skip_cool_below | float(24) %}
+                {% if temp is none %}
+                  {{ true }}
+                {% elif climate_hvac_mode == 'heat' %}
+                  {{ temp <= heat_above }}
+                {% elif climate_hvac_mode == 'cool' %}
+                  {{ temp >= cool_below }}
+                {% elif climate_hvac_mode in ['heat_cool', 'auto'] %}
+                  {{ temp <= heat_above or temp >= cool_below }}
+                {% else %}
+                  {{ true }}
+                {% endif %}
               {% endif %}
             {% endif %}
           {% endif %}
@@ -1085,6 +1089,11 @@ actions:
               - condition: template
                 value_template: "{{ climate_hvac_mode != 'turn_on' and climate_set_temperature }}"
             sequence:
+              - alias: Turn on climate
+                action: climate.turn_on
+                continue_on_error: true
+                target:
+                  entity_id: "{{ climate_entity }}"
               - alias: Set climate mode and temperature
                 action: climate.set_temperature
                 continue_on_error: true
@@ -1112,6 +1121,11 @@ actions:
                 data:
                   temperature: "{{ climate_temperature | float }}"
         default:
+          - alias: Turn on climate
+            action: climate.turn_on
+            continue_on_error: true
+            target:
+              entity_id: "{{ climate_entity }}"
           - alias: Set climate mode
             action: climate.set_hvac_mode
             continue_on_error: true
@@ -1137,28 +1151,32 @@ actions:
               entity_id: "{{ climate_entity }}"
   - if:
       - condition: template
-        value_template: "{{ run_defrost | trim | bool(false) }}"
+        value_template: "{{ (run_defrost | string | trim | lower) in ['true', '1', 'yes', 'on'] }}"
     then:
       - alias: Temperature allows defrost
         condition: template
         value_template: |
-          {% set raw_in = states(defrost_interior_sensor) %}
-          {% set interior = raw_in | float(none) %}
-          {% set interior_blocks = defrost_interior_guard and defrost_interior_sensor not in [none, '', 'none', 'None'] and raw_in not in ['unknown', 'unavailable', 'none', ''] and interior is not none and interior > (defrost_interior_above | float(22)) %}
-          {% if interior_blocks %}
-            {{ false }}
-          {% elif not defrost_temp_guard %}
+          {% if not defrost_interior_guard and not defrost_temp_guard %}
             {{ true }}
           {% else %}
-            {% set raw_temp = states(defrost_temp_sensor) %}
-            {% if defrost_temp_sensor in [none, '', 'none', 'None'] or raw_temp in ['unknown', 'unavailable', 'none', ''] %}
+            {% set raw_in = states(defrost_interior_sensor) %}
+            {% set interior = raw_in | float(none) %}
+            {% set interior_blocks = defrost_interior_guard and defrost_interior_sensor not in [none, '', 'none', 'None'] and raw_in not in ['unknown', 'unavailable', 'none', ''] and interior is not none and interior > (defrost_interior_above | float(22)) %}
+            {% if interior_blocks %}
+              {{ false }}
+            {% elif not defrost_temp_guard %}
               {{ true }}
             {% else %}
-              {% set temp = raw_temp | float(none) %}
-              {% if temp is none %}
+              {% set raw_temp = states(defrost_temp_sensor) %}
+              {% if defrost_temp_sensor in [none, '', 'none', 'None'] or raw_temp in ['unknown', 'unavailable', 'none', ''] %}
                 {{ true }}
               {% else %}
-                {{ temp <= (defrost_skip_heat_above | float(5)) }}
+                {% set temp = raw_temp | float(none) %}
+                {% if temp is none %}
+                  {{ true }}
+                {% else %}
+                  {{ temp <= (defrost_skip_heat_above | float(5)) }}
+                {% endif %}
               {% endif %}
             {% endif %}
           {% endif %}
@@ -1185,7 +1203,7 @@ actions:
               entity_id: "{{ defrost_switch }}"
   - if:
       - condition: template
-        value_template: "{{ run_steering | trim | bool(false) }}"
+        value_template: "{{ (run_steering | string | trim | lower) in ['true', '1', 'yes', 'on'] }}"
     then:
       - alias: Turn on steering heater
         action: switch.turn_on
@@ -1194,7 +1212,7 @@ actions:
           entity_id: "{{ steering_switch }}"
   - if:
       - condition: template
-        value_template: "{{ run_seat_fl | trim | bool(false) }}"
+        value_template: "{{ (run_seat_fl | string | trim | lower) in ['true', '1', 'yes', 'on'] }}"
     then:
       - alias: Front left seat
         action: select.select_option
@@ -1205,7 +1223,7 @@ actions:
           option: "{{ seat_fl_level }}"
   - if:
       - condition: template
-        value_template: "{{ run_seat_fr | trim | bool(false) }}"
+        value_template: "{{ (run_seat_fr | string | trim | lower) in ['true', '1', 'yes', 'on'] }}"
     then:
       - alias: Front right seat
         action: select.select_option
@@ -1216,7 +1234,7 @@ actions:
           option: "{{ seat_fr_level }}"
   - if:
       - condition: template
-        value_template: "{{ run_seat_rl | trim | bool(false) }}"
+        value_template: "{{ (run_seat_rl | string | trim | lower) in ['true', '1', 'yes', 'on'] }}"
     then:
       - alias: Rear left seat
         action: select.select_option
@@ -1227,7 +1245,7 @@ actions:
           option: "{{ seat_rl_level }}"
   - if:
       - condition: template
-        value_template: "{{ run_seat_rr | trim | bool(false) }}"
+        value_template: "{{ (run_seat_rr | string | trim | lower) in ['true', '1', 'yes', 'on'] }}"
     then:
       - alias: Rear right seat
         action: select.select_option
@@ -1238,9 +1256,9 @@ actions:
           option: "{{ seat_rr_level }}"
   - if:
       - condition: template
-        value_template: "{{ run_extra_1 | trim | bool(false) }}"
+        value_template: "{{ (run_extra_1 | string | trim | lower) in ['true', '1', 'yes', 'on'] }}"
     then: !input extra_1_actions
   - if:
       - condition: template
-        value_template: "{{ run_extra_2 | trim | bool(false) }}"
+        value_template: "{{ (run_extra_2 | string | trim | lower) in ['true', '1', 'yes', 'on'] }}"
     then: !input extra_2_actions
