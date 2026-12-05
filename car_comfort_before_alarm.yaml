@@ -673,7 +673,7 @@ triggers:
         {{ false }}
       {% else %}
         {% set target = alarm + (signed * 60) %}
-        {{ now().strftime("%a %h %d %H:%M %Z %Y") == (target | timestamp_custom("%a %h %d %H:%M %Z %Y", true)) }}
+        {{ now().strftime("%Y-%m-%d %H:%M") == (target | timestamp_custom("%Y-%m-%d %H:%M", true)) }}
       {% endif %}
   - trigger: template
     id: defrost
@@ -687,7 +687,7 @@ triggers:
         {{ false }}
       {% else %}
         {% set target = alarm + (signed * 60) %}
-        {{ now().strftime("%a %h %d %H:%M %Z %Y") == (target | timestamp_custom("%a %h %d %H:%M %Z %Y", true)) }}
+        {{ now().strftime("%Y-%m-%d %H:%M") == (target | timestamp_custom("%Y-%m-%d %H:%M", true)) }}
       {% endif %}
   - trigger: template
     id: steering
@@ -701,7 +701,7 @@ triggers:
         {{ false }}
       {% else %}
         {% set target = alarm + (signed * 60) %}
-        {{ now().strftime("%a %h %d %H:%M %Z %Y") == (target | timestamp_custom("%a %h %d %H:%M %Z %Y", true)) }}
+        {{ now().strftime("%Y-%m-%d %H:%M") == (target | timestamp_custom("%Y-%m-%d %H:%M", true)) }}
       {% endif %}
   - trigger: template
     id: seat_fl
@@ -715,7 +715,7 @@ triggers:
         {{ false }}
       {% else %}
         {% set target = alarm + (signed * 60) %}
-        {{ now().strftime("%a %h %d %H:%M %Z %Y") == (target | timestamp_custom("%a %h %d %H:%M %Z %Y", true)) }}
+        {{ now().strftime("%Y-%m-%d %H:%M") == (target | timestamp_custom("%Y-%m-%d %H:%M", true)) }}
       {% endif %}
   - trigger: template
     id: seat_fr
@@ -729,7 +729,7 @@ triggers:
         {{ false }}
       {% else %}
         {% set target = alarm + (signed * 60) %}
-        {{ now().strftime("%a %h %d %H:%M %Z %Y") == (target | timestamp_custom("%a %h %d %H:%M %Z %Y", true)) }}
+        {{ now().strftime("%Y-%m-%d %H:%M") == (target | timestamp_custom("%Y-%m-%d %H:%M", true)) }}
       {% endif %}
   - trigger: template
     id: seat_rl
@@ -743,7 +743,7 @@ triggers:
         {{ false }}
       {% else %}
         {% set target = alarm + (signed * 60) %}
-        {{ now().strftime("%a %h %d %H:%M %Z %Y") == (target | timestamp_custom("%a %h %d %H:%M %Z %Y", true)) }}
+        {{ now().strftime("%Y-%m-%d %H:%M") == (target | timestamp_custom("%Y-%m-%d %H:%M", true)) }}
       {% endif %}
   - trigger: template
     id: seat_rr
@@ -757,7 +757,7 @@ triggers:
         {{ false }}
       {% else %}
         {% set target = alarm + (signed * 60) %}
-        {{ now().strftime("%a %h %d %H:%M %Z %Y") == (target | timestamp_custom("%a %h %d %H:%M %Z %Y", true)) }}
+        {{ now().strftime("%Y-%m-%d %H:%M") == (target | timestamp_custom("%Y-%m-%d %H:%M", true)) }}
       {% endif %}
   - trigger: template
     id: extra_1
@@ -771,7 +771,7 @@ triggers:
         {{ false }}
       {% else %}
         {% set target = alarm + (signed * 60) %}
-        {{ now().strftime("%a %h %d %H:%M %Z %Y") == (target | timestamp_custom("%a %h %d %H:%M %Z %Y", true)) }}
+        {{ now().strftime("%Y-%m-%d %H:%M") == (target | timestamp_custom("%Y-%m-%d %H:%M", true)) }}
       {% endif %}
   - trigger: template
     id: extra_2
@@ -785,7 +785,7 @@ triggers:
         {{ false }}
       {% else %}
         {% set target = alarm + (signed * 60) %}
-        {{ now().strftime("%a %h %d %H:%M %Z %Y") == (target | timestamp_custom("%a %h %d %H:%M %Z %Y", true)) }}
+        {{ now().strftime("%Y-%m-%d %H:%M") == (target | timestamp_custom("%Y-%m-%d %H:%M", true)) }}
       {% endif %}
   - trigger: state
     id: catchup
@@ -801,6 +801,19 @@ triggers:
     event: start
 
 variables:
+  climate_enabled: !input climate_enabled
+  climate_entity: !input climate_entity
+  climate_hvac_mode: !input climate_hvac_mode
+  climate_set_temperature: !input climate_set_temperature
+  climate_temperature: !input climate_temperature
+  climate_run_for: !input climate_run_for
+  climate_temp_guard: !input climate_temp_guard
+  climate_temp_sensor: !input climate_temp_sensor
+  climate_skip_heat_above: !input climate_skip_heat_above
+  climate_skip_cool_below: !input climate_skip_cool_below
+  climate_interior_guard: !input climate_interior_guard
+  climate_interior_sensor: !input climate_interior_sensor
+  climate_interior_above: !input climate_interior_above
   alarm_at: >
     {% set ms = state_attr(alarm_sensor, 'Time in Milliseconds') | default(state_attr(alarm_sensor, 'time_in_milliseconds'), true) | int(0) %}
     {% set alarm = (ms / 1000) if ms > 0 else as_timestamp(states(alarm_sensor), 0) %}
@@ -1037,8 +1050,8 @@ variables:
 
 actions:
   - if:
-      - condition: template
-        value_template: "{{ (run_climate | string | trim | lower) in ['true', '1', 'yes', 'on'] }}"
+      - condition: trigger
+        id: climate
     then:
       - alias: Temperature allows climate
         condition: template
@@ -1075,62 +1088,45 @@ actions:
               {% endif %}
             {% endif %}
           {% endif %}
-      - choose:
-          - conditions:
-              - condition: template
-                value_template: "{{ climate_hvac_mode == 'turn_on' and not climate_set_temperature }}"
-            sequence:
-              - alias: Turn on climate
-                action: climate.turn_on
-                continue_on_error: true
-                target:
-                  entity_id: "{{ climate_entity }}"
-          - conditions:
-              - condition: template
-                value_template: "{{ climate_hvac_mode != 'turn_on' and climate_set_temperature }}"
-            sequence:
-              - alias: Turn on climate
-                action: climate.turn_on
-                continue_on_error: true
-                target:
-                  entity_id: "{{ climate_entity }}"
-              - alias: Set climate mode and temperature
-                action: climate.set_temperature
-                continue_on_error: true
-                target:
-                  entity_id: "{{ climate_entity }}"
-                data:
-                  temperature: "{{ climate_temperature | float }}"
-                  hvac_mode: "{{ climate_hvac_mode }}"
-          - conditions:
-              - condition: template
-                value_template: "{{ climate_hvac_mode == 'turn_on' and climate_set_temperature }}"
-            sequence:
-              - alias: Turn on climate
-                action: climate.turn_on
-                continue_on_error: true
-                target:
-                  entity_id: "{{ climate_entity }}"
-              - delay:
-                  seconds: 2
-              - alias: Set temperature
-                action: climate.set_temperature
-                continue_on_error: true
-                target:
-                  entity_id: "{{ climate_entity }}"
-                data:
-                  temperature: "{{ climate_temperature | float }}"
-        default:
-          - alias: Turn on climate
-            action: climate.turn_on
+      - alias: Turn on climate
+        action: climate.turn_on
+        continue_on_error: true
+        target:
+          entity_id: !input climate_entity
+      - if:
+          - condition: template
+            value_template: "{{ climate_hvac_mode != 'turn_on' and climate_set_temperature }}"
+        then:
+          - alias: Set climate mode and temperature
+            action: climate.set_temperature
             continue_on_error: true
             target:
-              entity_id: "{{ climate_entity }}"
+              entity_id: !input climate_entity
+            data:
+              temperature: "{{ climate_temperature | float }}"
+              hvac_mode: "{{ climate_hvac_mode }}"
+      - if:
+          - condition: template
+            value_template: "{{ climate_hvac_mode == 'turn_on' and climate_set_temperature }}"
+        then:
+          - delay:
+              seconds: 2
+          - alias: Set temperature
+            action: climate.set_temperature
+            continue_on_error: true
+            target:
+              entity_id: !input climate_entity
+            data:
+              temperature: "{{ climate_temperature | float }}"
+      - if:
+          - condition: template
+            value_template: "{{ climate_hvac_mode != 'turn_on' and not climate_set_temperature }}"
+        then:
           - alias: Set climate mode
             action: climate.set_hvac_mode
             continue_on_error: true
             target:
-              entity_id: "{{ climate_entity }}"
+              entity_id: !input climate_entity
             data:
               hvac_mode: "{{ climate_hvac_mode }}"
       - if:
@@ -1148,7 +1144,7 @@ actions:
             action: climate.turn_off
             continue_on_error: true
             target:
-              entity_id: "{{ climate_entity }}"
+              entity_id: !input climate_entity
   - if:
       - condition: template
         value_template: "{{ (run_defrost | string | trim | lower) in ['true', '1', 'yes', 'on'] }}"
