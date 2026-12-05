@@ -6,11 +6,13 @@ blueprint:
     Turn on car comfort before one alarm. Each block is collapsed until
     you open it. Leave a block's switch off and that feature never runs.
 
-    The alarm must be a timestamp sensor (phone next alarm, or a template
-    sensor). Climate and defrost have a Before or After choice, then a
-    number of minutes. 15 and Before starts the car 15 minutes before the
-    alarm. The other features are always before the alarm. 0 means at the
-    alarm time.
+    The alarm is your phone's Next alarm sensor. The blueprint reads the
+    Time in Milliseconds attribute, which is the value that actually
+    matches the phone clock. If that attribute is missing, it uses the
+    sensor state instead. Climate and defrost have a Before or After
+    choice, then a number of minutes. 15 and Before starts the car 15
+    minutes before the alarm. The other features are always before the
+    alarm. 0 means at the alarm time.
 
     Climate and defrost can each turn themselves off after a run time.
     0 leaves them on. They run at the same time as the other features, so
@@ -39,7 +41,7 @@ blueprint:
       input:
         alarm_sensor:
           name: Next alarm
-          description: Timestamp sensor. A template sensor is the right choice when you combine phones.
+          description: Phone Next alarm sensor. The time is taken from Time in Milliseconds.
           selector:
             entity:
               multiple: false
@@ -663,145 +665,127 @@ triggers:
     id: climate
     alias: Climate
     value_template: |
-      {% set raw = states(alarm_sensor) %}
-      {% set alarm = as_timestamp(raw, 0) %}
+      {% set ms = state_attr(alarm_sensor, 'Time in Milliseconds') | default(state_attr(alarm_sensor, 'time_in_milliseconds'), true) | int(0) %}
+      {% set alarm = (ms / 1000) if ms > 0 else as_timestamp(states(alarm_sensor), 0) %}
       {% set mins = climate_amount | float(15) | abs %}
       {% set signed = mins if climate_when == 'after' else -mins %}
-      {% if alarm < 1 or raw in ['unknown', 'unavailable', 'none', ''] %}
+      {% if alarm < 1 %}
         {{ false }}
       {% else %}
         {% set target = alarm + (signed * 60) %}
-        {% set now_min = (as_timestamp(now()) // 60) | int %}
-        {% set target_min = (target // 60) | int %}
-        {{ now_min == target_min }}
+        {{ now().strftime("%a %h %d %H:%M %Z %Y") == (target | timestamp_custom("%a %h %d %H:%M %Z %Y", true)) }}
       {% endif %}
   - trigger: template
     id: defrost
     alias: Defrost
     value_template: |
-      {% set raw = states(alarm_sensor) %}
-      {% set alarm = as_timestamp(raw, 0) %}
+      {% set ms = state_attr(alarm_sensor, 'Time in Milliseconds') | default(state_attr(alarm_sensor, 'time_in_milliseconds'), true) | int(0) %}
+      {% set alarm = (ms / 1000) if ms > 0 else as_timestamp(states(alarm_sensor), 0) %}
       {% set mins = defrost_amount | float(10) | abs %}
       {% set signed = mins if defrost_when == 'after' else -mins %}
-      {% if alarm < 1 or raw in ['unknown', 'unavailable', 'none', ''] %}
+      {% if alarm < 1 %}
         {{ false }}
       {% else %}
         {% set target = alarm + (signed * 60) %}
-        {% set now_min = (as_timestamp(now()) // 60) | int %}
-        {% set target_min = (target // 60) | int %}
-        {{ now_min == target_min }}
+        {{ now().strftime("%a %h %d %H:%M %Z %Y") == (target | timestamp_custom("%a %h %d %H:%M %Z %Y", true)) }}
       {% endif %}
   - trigger: template
     id: steering
     alias: Steering wheel
     value_template: |
-      {% set raw = states(alarm_sensor) %}
-      {% set alarm = as_timestamp(raw, 0) %}
+      {% set ms = state_attr(alarm_sensor, 'Time in Milliseconds') | default(state_attr(alarm_sensor, 'time_in_milliseconds'), true) | int(0) %}
+      {% set alarm = (ms / 1000) if ms > 0 else as_timestamp(states(alarm_sensor), 0) %}
       {% set mins = steering_amount | float(5) | abs %}
       {% set signed = -mins %}
-      {% if alarm < 1 or raw in ['unknown', 'unavailable', 'none', ''] %}
+      {% if alarm < 1 %}
         {{ false }}
       {% else %}
         {% set target = alarm + (signed * 60) %}
-        {% set now_min = (as_timestamp(now()) // 60) | int %}
-        {% set target_min = (target // 60) | int %}
-        {{ now_min == target_min }}
+        {{ now().strftime("%a %h %d %H:%M %Z %Y") == (target | timestamp_custom("%a %h %d %H:%M %Z %Y", true)) }}
       {% endif %}
   - trigger: template
     id: seat_fl
     alias: Front left seat
     value_template: |
-      {% set raw = states(alarm_sensor) %}
-      {% set alarm = as_timestamp(raw, 0) %}
+      {% set ms = state_attr(alarm_sensor, 'Time in Milliseconds') | default(state_attr(alarm_sensor, 'time_in_milliseconds'), true) | int(0) %}
+      {% set alarm = (ms / 1000) if ms > 0 else as_timestamp(states(alarm_sensor), 0) %}
       {% set mins = seat_fl_amount | float(10) | abs %}
       {% set signed = -mins %}
-      {% if alarm < 1 or raw in ['unknown', 'unavailable', 'none', ''] %}
+      {% if alarm < 1 %}
         {{ false }}
       {% else %}
         {% set target = alarm + (signed * 60) %}
-        {% set now_min = (as_timestamp(now()) // 60) | int %}
-        {% set target_min = (target // 60) | int %}
-        {{ now_min == target_min }}
+        {{ now().strftime("%a %h %d %H:%M %Z %Y") == (target | timestamp_custom("%a %h %d %H:%M %Z %Y", true)) }}
       {% endif %}
   - trigger: template
     id: seat_fr
     alias: Front right seat
     value_template: |
-      {% set raw = states(alarm_sensor) %}
-      {% set alarm = as_timestamp(raw, 0) %}
+      {% set ms = state_attr(alarm_sensor, 'Time in Milliseconds') | default(state_attr(alarm_sensor, 'time_in_milliseconds'), true) | int(0) %}
+      {% set alarm = (ms / 1000) if ms > 0 else as_timestamp(states(alarm_sensor), 0) %}
       {% set mins = seat_fr_amount | float(10) | abs %}
       {% set signed = -mins %}
-      {% if alarm < 1 or raw in ['unknown', 'unavailable', 'none', ''] %}
+      {% if alarm < 1 %}
         {{ false }}
       {% else %}
         {% set target = alarm + (signed * 60) %}
-        {% set now_min = (as_timestamp(now()) // 60) | int %}
-        {% set target_min = (target // 60) | int %}
-        {{ now_min == target_min }}
+        {{ now().strftime("%a %h %d %H:%M %Z %Y") == (target | timestamp_custom("%a %h %d %H:%M %Z %Y", true)) }}
       {% endif %}
   - trigger: template
     id: seat_rl
     alias: Rear left seat
     value_template: |
-      {% set raw = states(alarm_sensor) %}
-      {% set alarm = as_timestamp(raw, 0) %}
+      {% set ms = state_attr(alarm_sensor, 'Time in Milliseconds') | default(state_attr(alarm_sensor, 'time_in_milliseconds'), true) | int(0) %}
+      {% set alarm = (ms / 1000) if ms > 0 else as_timestamp(states(alarm_sensor), 0) %}
       {% set mins = seat_rl_amount | float(10) | abs %}
       {% set signed = -mins %}
-      {% if alarm < 1 or raw in ['unknown', 'unavailable', 'none', ''] %}
+      {% if alarm < 1 %}
         {{ false }}
       {% else %}
         {% set target = alarm + (signed * 60) %}
-        {% set now_min = (as_timestamp(now()) // 60) | int %}
-        {% set target_min = (target // 60) | int %}
-        {{ now_min == target_min }}
+        {{ now().strftime("%a %h %d %H:%M %Z %Y") == (target | timestamp_custom("%a %h %d %H:%M %Z %Y", true)) }}
       {% endif %}
   - trigger: template
     id: seat_rr
     alias: Rear right seat
     value_template: |
-      {% set raw = states(alarm_sensor) %}
-      {% set alarm = as_timestamp(raw, 0) %}
+      {% set ms = state_attr(alarm_sensor, 'Time in Milliseconds') | default(state_attr(alarm_sensor, 'time_in_milliseconds'), true) | int(0) %}
+      {% set alarm = (ms / 1000) if ms > 0 else as_timestamp(states(alarm_sensor), 0) %}
       {% set mins = seat_rr_amount | float(10) | abs %}
       {% set signed = -mins %}
-      {% if alarm < 1 or raw in ['unknown', 'unavailable', 'none', ''] %}
+      {% if alarm < 1 %}
         {{ false }}
       {% else %}
         {% set target = alarm + (signed * 60) %}
-        {% set now_min = (as_timestamp(now()) // 60) | int %}
-        {% set target_min = (target // 60) | int %}
-        {{ now_min == target_min }}
+        {{ now().strftime("%a %h %d %H:%M %Z %Y") == (target | timestamp_custom("%a %h %d %H:%M %Z %Y", true)) }}
       {% endif %}
   - trigger: template
     id: extra_1
     alias: Extra action 1
     value_template: |
-      {% set raw = states(alarm_sensor) %}
-      {% set alarm = as_timestamp(raw, 0) %}
+      {% set ms = state_attr(alarm_sensor, 'Time in Milliseconds') | default(state_attr(alarm_sensor, 'time_in_milliseconds'), true) | int(0) %}
+      {% set alarm = (ms / 1000) if ms > 0 else as_timestamp(states(alarm_sensor), 0) %}
       {% set mins = extra_1_amount | float(10) | abs %}
       {% set signed = -mins %}
-      {% if alarm < 1 or raw in ['unknown', 'unavailable', 'none', ''] %}
+      {% if alarm < 1 %}
         {{ false }}
       {% else %}
         {% set target = alarm + (signed * 60) %}
-        {% set now_min = (as_timestamp(now()) // 60) | int %}
-        {% set target_min = (target // 60) | int %}
-        {{ now_min == target_min }}
+        {{ now().strftime("%a %h %d %H:%M %Z %Y") == (target | timestamp_custom("%a %h %d %H:%M %Z %Y", true)) }}
       {% endif %}
   - trigger: template
     id: extra_2
     alias: Extra action 2
     value_template: |
-      {% set raw = states(alarm_sensor) %}
-      {% set alarm = as_timestamp(raw, 0) %}
+      {% set ms = state_attr(alarm_sensor, 'Time in Milliseconds') | default(state_attr(alarm_sensor, 'time_in_milliseconds'), true) | int(0) %}
+      {% set alarm = (ms / 1000) if ms > 0 else as_timestamp(states(alarm_sensor), 0) %}
       {% set mins = extra_2_amount | float(10) | abs %}
       {% set signed = -mins %}
-      {% if alarm < 1 or raw in ['unknown', 'unavailable', 'none', ''] %}
+      {% if alarm < 1 %}
         {{ false }}
       {% else %}
         {% set target = alarm + (signed * 60) %}
-        {% set now_min = (as_timestamp(now()) // 60) | int %}
-        {% set target_min = (target // 60) | int %}
-        {{ now_min == target_min }}
+        {{ now().strftime("%a %h %d %H:%M %Z %Y") == (target | timestamp_custom("%a %h %d %H:%M %Z %Y", true)) }}
       {% endif %}
   - trigger: state
     id: catchup
@@ -817,7 +801,10 @@ triggers:
     event: start
 
 variables:
-  alarm_at: "{{ states(alarm_sensor) }}"
+  alarm_at: >
+    {% set ms = state_attr(alarm_sensor, 'Time in Milliseconds') | default(state_attr(alarm_sensor, 'time_in_milliseconds'), true) | int(0) %}
+    {% set alarm = (ms / 1000) if ms > 0 else as_timestamp(states(alarm_sensor), 0) %}
+    {{ (alarm | timestamp_custom("%Y-%m-%d %H:%M:%S", true)) if alarm > 0 else states(alarm_sensor) }}
   home_ok: >
     {% set who = [] if not presence_enabled else (people if people is iterable and people is not string else ([people] if people else [])) %}
     {% set present = (expand(who) | selectattr('state', 'eq', 'home') | list | count) if who else 0 %}
@@ -832,7 +819,8 @@ variables:
           {% elif trigger.platform == 'state' and trigger.from_state is not none and trigger.from_state.state == trigger.to_state.state %}
             {{ false }}
           {% else %}
-            {% set alarm = as_timestamp(states(alarm_sensor), 0) %}
+            {% set ms = state_attr(alarm_sensor, 'Time in Milliseconds') | default(state_attr(alarm_sensor, 'time_in_milliseconds'), true) | int(0) %}
+            {% set alarm = (ms / 1000) if ms > 0 else as_timestamp(states(alarm_sensor), 0) %}
             {% set mins = climate_amount | float(15) | abs %}
             {% set signed = mins if climate_when == 'after' else -mins %}
             {% set now_ts = as_timestamp(now()) %}
@@ -856,7 +844,8 @@ variables:
           {% elif trigger.platform == 'state' and trigger.from_state is not none and trigger.from_state.state == trigger.to_state.state %}
             {{ false }}
           {% else %}
-            {% set alarm = as_timestamp(states(alarm_sensor), 0) %}
+            {% set ms = state_attr(alarm_sensor, 'Time in Milliseconds') | default(state_attr(alarm_sensor, 'time_in_milliseconds'), true) | int(0) %}
+            {% set alarm = (ms / 1000) if ms > 0 else as_timestamp(states(alarm_sensor), 0) %}
             {% set mins = defrost_amount | float(10) | abs %}
             {% set signed = mins if defrost_when == 'after' else -mins %}
             {% set now_ts = as_timestamp(now()) %}
@@ -880,7 +869,8 @@ variables:
           {% elif trigger.platform == 'state' and trigger.from_state is not none and trigger.from_state.state == trigger.to_state.state %}
             {{ false }}
           {% else %}
-            {% set alarm = as_timestamp(states(alarm_sensor), 0) %}
+            {% set ms = state_attr(alarm_sensor, 'Time in Milliseconds') | default(state_attr(alarm_sensor, 'time_in_milliseconds'), true) | int(0) %}
+            {% set alarm = (ms / 1000) if ms > 0 else as_timestamp(states(alarm_sensor), 0) %}
             {% set mins = steering_amount | float(5) | abs %}
             {% set signed = -mins %}
             {% set now_ts = as_timestamp(now()) %}
@@ -904,7 +894,8 @@ variables:
           {% elif trigger.platform == 'state' and trigger.from_state is not none and trigger.from_state.state == trigger.to_state.state %}
             {{ false }}
           {% else %}
-            {% set alarm = as_timestamp(states(alarm_sensor), 0) %}
+            {% set ms = state_attr(alarm_sensor, 'Time in Milliseconds') | default(state_attr(alarm_sensor, 'time_in_milliseconds'), true) | int(0) %}
+            {% set alarm = (ms / 1000) if ms > 0 else as_timestamp(states(alarm_sensor), 0) %}
             {% set mins = seat_fl_amount | float(10) | abs %}
             {% set signed = -mins %}
             {% set now_ts = as_timestamp(now()) %}
@@ -928,7 +919,8 @@ variables:
           {% elif trigger.platform == 'state' and trigger.from_state is not none and trigger.from_state.state == trigger.to_state.state %}
             {{ false }}
           {% else %}
-            {% set alarm = as_timestamp(states(alarm_sensor), 0) %}
+            {% set ms = state_attr(alarm_sensor, 'Time in Milliseconds') | default(state_attr(alarm_sensor, 'time_in_milliseconds'), true) | int(0) %}
+            {% set alarm = (ms / 1000) if ms > 0 else as_timestamp(states(alarm_sensor), 0) %}
             {% set mins = seat_fr_amount | float(10) | abs %}
             {% set signed = -mins %}
             {% set now_ts = as_timestamp(now()) %}
@@ -952,7 +944,8 @@ variables:
           {% elif trigger.platform == 'state' and trigger.from_state is not none and trigger.from_state.state == trigger.to_state.state %}
             {{ false }}
           {% else %}
-            {% set alarm = as_timestamp(states(alarm_sensor), 0) %}
+            {% set ms = state_attr(alarm_sensor, 'Time in Milliseconds') | default(state_attr(alarm_sensor, 'time_in_milliseconds'), true) | int(0) %}
+            {% set alarm = (ms / 1000) if ms > 0 else as_timestamp(states(alarm_sensor), 0) %}
             {% set mins = seat_rl_amount | float(10) | abs %}
             {% set signed = -mins %}
             {% set now_ts = as_timestamp(now()) %}
@@ -976,7 +969,8 @@ variables:
           {% elif trigger.platform == 'state' and trigger.from_state is not none and trigger.from_state.state == trigger.to_state.state %}
             {{ false }}
           {% else %}
-            {% set alarm = as_timestamp(states(alarm_sensor), 0) %}
+            {% set ms = state_attr(alarm_sensor, 'Time in Milliseconds') | default(state_attr(alarm_sensor, 'time_in_milliseconds'), true) | int(0) %}
+            {% set alarm = (ms / 1000) if ms > 0 else as_timestamp(states(alarm_sensor), 0) %}
             {% set mins = seat_rr_amount | float(10) | abs %}
             {% set signed = -mins %}
             {% set now_ts = as_timestamp(now()) %}
@@ -1000,7 +994,8 @@ variables:
           {% elif trigger.platform == 'state' and trigger.from_state is not none and trigger.from_state.state == trigger.to_state.state %}
             {{ false }}
           {% else %}
-            {% set alarm = as_timestamp(states(alarm_sensor), 0) %}
+            {% set ms = state_attr(alarm_sensor, 'Time in Milliseconds') | default(state_attr(alarm_sensor, 'time_in_milliseconds'), true) | int(0) %}
+            {% set alarm = (ms / 1000) if ms > 0 else as_timestamp(states(alarm_sensor), 0) %}
             {% set mins = extra_1_amount | float(10) | abs %}
             {% set signed = -mins %}
             {% set now_ts = as_timestamp(now()) %}
@@ -1024,7 +1019,8 @@ variables:
           {% elif trigger.platform == 'state' and trigger.from_state is not none and trigger.from_state.state == trigger.to_state.state %}
             {{ false }}
           {% else %}
-            {% set alarm = as_timestamp(states(alarm_sensor), 0) %}
+            {% set ms = state_attr(alarm_sensor, 'Time in Milliseconds') | default(state_attr(alarm_sensor, 'time_in_milliseconds'), true) | int(0) %}
+            {% set alarm = (ms / 1000) if ms > 0 else as_timestamp(states(alarm_sensor), 0) %}
             {% set mins = extra_2_amount | float(10) | abs %}
             {% set signed = -mins %}
             {% set now_ts = as_timestamp(now()) %}
