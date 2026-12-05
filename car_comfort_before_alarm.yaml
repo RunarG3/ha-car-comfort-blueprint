@@ -664,129 +664,42 @@ triggers:
   - trigger: template
     id: climate
     alias: Climate
-    value_template: |
-      {% set ms = state_attr(alarm_sensor, 'Time in Milliseconds') | default(state_attr(alarm_sensor, 'time_in_milliseconds'), true) | int(0) %}
-      {% set alarm = (ms / 1000) if ms > 0 else as_timestamp(states(alarm_sensor), 0) %}
-      {% set mins = climate_amount | float(15) | abs %}
-      {% set signed = mins if climate_when == 'after' else -mins %}
-      {% if alarm < 1 %}
-        {{ false }}
-      {% else %}
-        {% set target = alarm + (signed * 60) %}
-        {{ now().strftime("%Y-%m-%d %H:%M") == (target | timestamp_custom("%Y-%m-%d %H:%M", true)) }}
-      {% endif %}
+    value_template: "{{ now().strftime('%a %h %d %H:%M %Z %Y') == ((((state_attr(alarm_sensor, 'Time in Milliseconds') | int(0)) / 1000) if (state_attr(alarm_sensor, 'Time in Milliseconds') | int(0)) > 0 else as_timestamp(states(alarm_sensor), 0)) + ((climate_amount | float(15) | abs) * (60 if climate_when == 'after' else -60))) | timestamp_custom('%a %h %d %H:%M %Z %Y')) }}"
   - trigger: template
     id: defrost
     alias: Defrost
-    value_template: |
-      {% set ms = state_attr(alarm_sensor, 'Time in Milliseconds') | default(state_attr(alarm_sensor, 'time_in_milliseconds'), true) | int(0) %}
-      {% set alarm = (ms / 1000) if ms > 0 else as_timestamp(states(alarm_sensor), 0) %}
-      {% set mins = defrost_amount | float(10) | abs %}
-      {% set signed = mins if defrost_when == 'after' else -mins %}
-      {% if alarm < 1 %}
-        {{ false }}
-      {% else %}
-        {% set target = alarm + (signed * 60) %}
-        {{ now().strftime("%Y-%m-%d %H:%M") == (target | timestamp_custom("%Y-%m-%d %H:%M", true)) }}
-      {% endif %}
+    value_template: "{{ now().strftime('%a %h %d %H:%M %Z %Y') == ((((state_attr(alarm_sensor, 'Time in Milliseconds') | int(0)) / 1000) if (state_attr(alarm_sensor, 'Time in Milliseconds') | int(0)) > 0 else as_timestamp(states(alarm_sensor), 0)) + ((defrost_amount | float(10) | abs) * (60 if defrost_when == 'after' else -60))) | timestamp_custom('%a %h %d %H:%M %Z %Y')) }}"
   - trigger: template
     id: steering
     alias: Steering wheel
-    value_template: |
-      {% set ms = state_attr(alarm_sensor, 'Time in Milliseconds') | default(state_attr(alarm_sensor, 'time_in_milliseconds'), true) | int(0) %}
-      {% set alarm = (ms / 1000) if ms > 0 else as_timestamp(states(alarm_sensor), 0) %}
-      {% set mins = steering_amount | float(5) | abs %}
-      {% set signed = -mins %}
-      {% if alarm < 1 %}
-        {{ false }}
-      {% else %}
-        {% set target = alarm + (signed * 60) %}
-        {{ now().strftime("%Y-%m-%d %H:%M") == (target | timestamp_custom("%Y-%m-%d %H:%M", true)) }}
-      {% endif %}
+    value_template: "{{ now().strftime('%a %h %d %H:%M %Z %Y') == ((((state_attr(alarm_sensor, 'Time in Milliseconds') | int(0)) / 1000) if (state_attr(alarm_sensor, 'Time in Milliseconds') | int(0)) > 0 else as_timestamp(states(alarm_sensor), 0)) + ((steering_amount | float(5) | abs) * -60)) | timestamp_custom('%a %h %d %H:%M %Z %Y')) }}"
   - trigger: template
     id: seat_fl
     alias: Front left seat
-    value_template: |
-      {% set ms = state_attr(alarm_sensor, 'Time in Milliseconds') | default(state_attr(alarm_sensor, 'time_in_milliseconds'), true) | int(0) %}
-      {% set alarm = (ms / 1000) if ms > 0 else as_timestamp(states(alarm_sensor), 0) %}
-      {% set mins = seat_fl_amount | float(10) | abs %}
-      {% set signed = -mins %}
-      {% if alarm < 1 %}
-        {{ false }}
-      {% else %}
-        {% set target = alarm + (signed * 60) %}
-        {{ now().strftime("%Y-%m-%d %H:%M") == (target | timestamp_custom("%Y-%m-%d %H:%M", true)) }}
-      {% endif %}
+    value_template: "{{ now().strftime('%a %h %d %H:%M %Z %Y') == ((((state_attr(alarm_sensor, 'Time in Milliseconds') | int(0)) / 1000) if (state_attr(alarm_sensor, 'Time in Milliseconds') | int(0)) > 0 else as_timestamp(states(alarm_sensor), 0)) + ((seat_fl_amount | float(10) | abs) * -60)) | timestamp_custom('%a %h %d %H:%M %Z %Y')) }}"
   - trigger: template
     id: seat_fr
     alias: Front right seat
-    value_template: |
-      {% set ms = state_attr(alarm_sensor, 'Time in Milliseconds') | default(state_attr(alarm_sensor, 'time_in_milliseconds'), true) | int(0) %}
-      {% set alarm = (ms / 1000) if ms > 0 else as_timestamp(states(alarm_sensor), 0) %}
-      {% set mins = seat_fr_amount | float(10) | abs %}
-      {% set signed = -mins %}
-      {% if alarm < 1 %}
-        {{ false }}
-      {% else %}
-        {% set target = alarm + (signed * 60) %}
-        {{ now().strftime("%Y-%m-%d %H:%M") == (target | timestamp_custom("%Y-%m-%d %H:%M", true)) }}
-      {% endif %}
+    value_template: "{{ now().strftime('%a %h %d %H:%M %Z %Y') == ((((state_attr(alarm_sensor, 'Time in Milliseconds') | int(0)) / 1000) if (state_attr(alarm_sensor, 'Time in Milliseconds') | int(0)) > 0 else as_timestamp(states(alarm_sensor), 0)) + ((seat_fr_amount | float(10) | abs) * -60)) | timestamp_custom('%a %h %d %H:%M %Z %Y')) }}"
   - trigger: template
     id: seat_rl
     alias: Rear left seat
-    value_template: |
-      {% set ms = state_attr(alarm_sensor, 'Time in Milliseconds') | default(state_attr(alarm_sensor, 'time_in_milliseconds'), true) | int(0) %}
-      {% set alarm = (ms / 1000) if ms > 0 else as_timestamp(states(alarm_sensor), 0) %}
-      {% set mins = seat_rl_amount | float(10) | abs %}
-      {% set signed = -mins %}
-      {% if alarm < 1 %}
-        {{ false }}
-      {% else %}
-        {% set target = alarm + (signed * 60) %}
-        {{ now().strftime("%Y-%m-%d %H:%M") == (target | timestamp_custom("%Y-%m-%d %H:%M", true)) }}
-      {% endif %}
+    value_template: "{{ now().strftime('%a %h %d %H:%M %Z %Y') == ((((state_attr(alarm_sensor, 'Time in Milliseconds') | int(0)) / 1000) if (state_attr(alarm_sensor, 'Time in Milliseconds') | int(0)) > 0 else as_timestamp(states(alarm_sensor), 0)) + ((seat_rl_amount | float(10) | abs) * -60)) | timestamp_custom('%a %h %d %H:%M %Z %Y')) }}"
   - trigger: template
     id: seat_rr
     alias: Rear right seat
-    value_template: |
-      {% set ms = state_attr(alarm_sensor, 'Time in Milliseconds') | default(state_attr(alarm_sensor, 'time_in_milliseconds'), true) | int(0) %}
-      {% set alarm = (ms / 1000) if ms > 0 else as_timestamp(states(alarm_sensor), 0) %}
-      {% set mins = seat_rr_amount | float(10) | abs %}
-      {% set signed = -mins %}
-      {% if alarm < 1 %}
-        {{ false }}
-      {% else %}
-        {% set target = alarm + (signed * 60) %}
-        {{ now().strftime("%Y-%m-%d %H:%M") == (target | timestamp_custom("%Y-%m-%d %H:%M", true)) }}
-      {% endif %}
+    value_template: "{{ now().strftime('%a %h %d %H:%M %Z %Y') == ((((state_attr(alarm_sensor, 'Time in Milliseconds') | int(0)) / 1000) if (state_attr(alarm_sensor, 'Time in Milliseconds') | int(0)) > 0 else as_timestamp(states(alarm_sensor), 0)) + ((seat_rr_amount | float(10) | abs) * -60)) | timestamp_custom('%a %h %d %H:%M %Z %Y')) }}"
   - trigger: template
     id: extra_1
     alias: Extra action 1
-    value_template: |
-      {% set ms = state_attr(alarm_sensor, 'Time in Milliseconds') | default(state_attr(alarm_sensor, 'time_in_milliseconds'), true) | int(0) %}
-      {% set alarm = (ms / 1000) if ms > 0 else as_timestamp(states(alarm_sensor), 0) %}
-      {% set mins = extra_1_amount | float(10) | abs %}
-      {% set signed = -mins %}
-      {% if alarm < 1 %}
-        {{ false }}
-      {% else %}
-        {% set target = alarm + (signed * 60) %}
-        {{ now().strftime("%Y-%m-%d %H:%M") == (target | timestamp_custom("%Y-%m-%d %H:%M", true)) }}
-      {% endif %}
+    value_template: "{{ now().strftime('%a %h %d %H:%M %Z %Y') == ((((state_attr(alarm_sensor, 'Time in Milliseconds') | int(0)) / 1000) if (state_attr(alarm_sensor, 'Time in Milliseconds') | int(0)) > 0 else as_timestamp(states(alarm_sensor), 0)) + ((extra_1_amount | float(10) | abs) * -60)) | timestamp_custom('%a %h %d %H:%M %Z %Y')) }}"
   - trigger: template
     id: extra_2
     alias: Extra action 2
-    value_template: |
-      {% set ms = state_attr(alarm_sensor, 'Time in Milliseconds') | default(state_attr(alarm_sensor, 'time_in_milliseconds'), true) | int(0) %}
-      {% set alarm = (ms / 1000) if ms > 0 else as_timestamp(states(alarm_sensor), 0) %}
-      {% set mins = extra_2_amount | float(10) | abs %}
-      {% set signed = -mins %}
-      {% if alarm < 1 %}
-        {{ false }}
-      {% else %}
-        {% set target = alarm + (signed * 60) %}
-        {{ now().strftime("%Y-%m-%d %H:%M") == (target | timestamp_custom("%Y-%m-%d %H:%M", true)) }}
-      {% endif %}
+    value_template: "{{ now().strftime('%a %h %d %H:%M %Z %Y') == ((((state_attr(alarm_sensor, 'Time in Milliseconds') | int(0)) / 1000) if (state_attr(alarm_sensor, 'Time in Milliseconds') | int(0)) > 0 else as_timestamp(states(alarm_sensor), 0)) + ((extra_2_amount | float(10) | abs) * -60)) | timestamp_custom('%a %h %d %H:%M %Z %Y')) }}"
+  - trigger: time_pattern
+    id: tick
+    minutes: "/1"
   - trigger: state
     id: catchup
     alias: Alarm changed
@@ -795,12 +708,13 @@ triggers:
       - unknown
       - unavailable
       - none
-
   - trigger: homeassistant
     id: catchup
     event: start
-
 variables:
+  alarm_sensor: !input alarm_sensor
+  climate_when: !input climate_when
+  climate_amount: !input climate_amount
   climate_enabled: !input climate_enabled
   climate_entity: !input climate_entity
   climate_hvac_mode: !input climate_hvac_mode
@@ -1050,44 +964,39 @@ variables:
 
 actions:
   - if:
-      - condition: trigger
-        id: climate
+      - condition: template
+        value_template: "{{ climate_enabled }}"
+      - condition: or
+        conditions:
+          - condition: trigger
+            id: climate
+          - condition: and
+            conditions:
+              - condition: trigger
+                id: tick
+              - condition: template
+                value_template: "{{ now().strftime('%a %h %d %H:%M %Z %Y') == ((((state_attr(alarm_sensor, 'Time in Milliseconds') | int(0)) / 1000) if (state_attr(alarm_sensor, 'Time in Milliseconds') | int(0)) > 0 else as_timestamp(states(alarm_sensor), 0)) + ((climate_amount | float(15) | abs) * (60 if climate_when == 'after' else -60))) | timestamp_custom('%a %h %d %H:%M %Z %Y')) }}"
     then:
       - alias: Temperature allows climate
         condition: template
-        value_template: |
-          {% if not climate_interior_guard and not climate_temp_guard %}
-            {{ true }}
-          {% else %}
-            {% set raw_in = states(climate_interior_sensor) %}
-            {% set interior = raw_in | float(none) %}
-            {% set interior_blocks = climate_interior_guard and climate_interior_sensor not in [none, '', 'none', 'None'] and raw_in not in ['unknown', 'unavailable', 'none', ''] and interior is not none and interior > (climate_interior_above | float(22)) %}
-            {% if interior_blocks %}
-              {{ false }}
-            {% elif not climate_temp_guard %}
-              {{ true }}
-            {% else %}
-              {% set raw_temp = states(climate_temp_sensor) %}
-              {% if climate_temp_sensor in [none, '', 'none', 'None'] or raw_temp in ['unknown', 'unavailable', 'none', ''] %}
-                {{ true }}
-              {% else %}
-                {% set temp = raw_temp | float(none) %}
-                {% set heat_above = climate_skip_heat_above | float(15) %}
-                {% set cool_below = climate_skip_cool_below | float(24) %}
-                {% if temp is none %}
-                  {{ true }}
-                {% elif climate_hvac_mode == 'heat' %}
-                  {{ temp <= heat_above }}
-                {% elif climate_hvac_mode == 'cool' %}
-                  {{ temp >= cool_below }}
-                {% elif climate_hvac_mode in ['heat_cool', 'auto'] %}
-                  {{ temp <= heat_above or temp >= cool_below }}
-                {% else %}
-                  {{ true }}
-                {% endif %}
-              {% endif %}
-            {% endif %}
-          {% endif %}
+        value_template: >-
+          {%- if not climate_interior_guard and not climate_temp_guard -%}
+          true
+          {%- elif climate_interior_guard and climate_interior_sensor not in [none, '', 'none', 'None'] and states(climate_interior_sensor) not in ['unknown', 'unavailable', 'none', ''] and (states(climate_interior_sensor) | float(0)) > (climate_interior_above | float(22)) -%}
+          false
+          {%- elif not climate_temp_guard -%}
+          true
+          {%- elif climate_temp_sensor in [none, '', 'none', 'None'] or states(climate_temp_sensor) in ['unknown', 'unavailable', 'none', ''] -%}
+          true
+          {%- elif climate_hvac_mode == 'heat' -%}
+          {{ (states(climate_temp_sensor) | float(0)) <= (climate_skip_heat_above | float(15)) }}
+          {%- elif climate_hvac_mode == 'cool' -%}
+          {{ (states(climate_temp_sensor) | float(0)) >= (climate_skip_cool_below | float(24)) }}
+          {%- elif climate_hvac_mode in ['heat_cool', 'auto'] -%}
+          {{ (states(climate_temp_sensor) | float(0)) <= (climate_skip_heat_above | float(15)) or (states(climate_temp_sensor) | float(0)) >= (climate_skip_cool_below | float(24)) }}
+          {%- else -%}
+          true
+          {%- endif -%}
       - alias: Turn on climate
         action: climate.turn_on
         continue_on_error: true
