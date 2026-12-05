@@ -9,9 +9,10 @@ blueprint:
     The alarm is your phone's Next alarm sensor. The blueprint reads the
     Time in Milliseconds attribute, which is the value that actually
     matches the phone clock. If that attribute is missing, it uses the
-    sensor state instead. Climate starts at the alarm. There is no offset.
-    Defrost still has a Before or After choice, then a number of minutes.
-    The other features are always before the alarm.
+    sensor state instead. Climate starts when the alarm time is reached.
+    You can optionally wait a number of minutes after that, then start
+    the climate. There is no before offset. Defrost still has a Before or
+    After choice. The other features are always before the alarm.
 
     Climate and defrost can each turn themselves off after a run time.
     0 leaves them on. They run at the same time as the other features, so
@@ -97,6 +98,23 @@ blueprint:
           selector:
             entity:
               domain: climate
+        climate_wait:
+          name: Wait after the alarm
+          description: Off starts the climate at the alarm. On waits, then starts it.
+          default: false
+          selector:
+            boolean:
+        climate_wait_minutes:
+          name: Minutes after
+          description: Used only when Wait after the alarm is on.
+          default: 15
+          selector:
+            number:
+              min: 0
+              max: 240
+              step: 1
+              mode: box
+              unit_of_measurement: min
         climate_run_for:
           name: Then run for
           description: Turn climate off after this. 0 leaves it on.
@@ -589,6 +607,8 @@ trigger_variables:
   presence_match: !input presence_match
   climate_enabled: !input climate_enabled
   climate_entity: !input climate_entity
+  climate_wait: !input climate_wait
+  climate_wait_minutes: !input climate_wait_minutes
   climate_run_for: !input climate_run_for
   climate_hvac_mode: !input climate_hvac_mode
   climate_set_temperature: !input climate_set_temperature
@@ -743,6 +763,8 @@ variables:
   climate_enabled: !input climate_enabled
   climate_entity: !input climate_entity
   climate_hvac_mode: !input climate_hvac_mode
+  climate_wait: !input climate_wait
+  climate_wait_minutes: !input climate_wait_minutes
   climate_set_temperature: !input climate_set_temperature
   climate_temperature: !input climate_temperature
   climate_run_for: !input climate_run_for
@@ -988,6 +1010,13 @@ actions:
           {%- set now_ts = as_timestamp(now()) -%}
           {{ epoch > 1000000000 and now_ts >= epoch and now_ts < epoch + 90 }}
     then:
+      - if:
+          - condition: template
+            value_template: "{{ climate_wait in [true, 'true', 'True', 'on', 'yes', 1] and (climate_wait_minutes | int(0)) > 0 }}"
+        then:
+          - alias: Wait after the alarm
+            delay:
+              minutes: "{{ climate_wait_minutes | int(0) }}"
       - alias: Temperature allows climate
         condition: template
         value_template: >-
