@@ -667,81 +667,90 @@ triggers:
     value_template: >-
       {%- set ms = state_attr(alarm_sensor, 'Time in Milliseconds') | int(0) -%}
       {%- set epoch = (ms / 1000) if ms > 0 else as_timestamp(states(alarm_sensor), 0) -%}
-      {%- set mins = climate_amount | float(15) | abs -%}
-      {%- set shift = mins * (60 if climate_when == 'after' else -60) -%}
-      {{ now().strftime('%a %h %d %H:%M %Z %Y') == ((epoch + shift) | timestamp_custom('%a %h %d %H:%M %Z %Y')) }}
+      {%- set mins = climate_amount | int(15) -%}
+      {%- set offset = mins if climate_when == 'after' else (0 - mins) -%}
+      {%- set target = epoch + (offset * 60) -%}
+      {{ now().strftime('%Y-%m-%d %H:%M') == (target | timestamp_custom('%Y-%m-%d %H:%M', true)) }}
   - trigger: template
     id: defrost
     alias: Defrost
     value_template: >-
       {%- set ms = state_attr(alarm_sensor, 'Time in Milliseconds') | int(0) -%}
       {%- set epoch = (ms / 1000) if ms > 0 else as_timestamp(states(alarm_sensor), 0) -%}
-      {%- set mins = defrost_amount | float(10) | abs -%}
-      {%- set shift = mins * (60 if defrost_when == 'after' else -60) -%}
-      {{ now().strftime('%a %h %d %H:%M %Z %Y') == ((epoch + shift) | timestamp_custom('%a %h %d %H:%M %Z %Y')) }}
+      {%- set mins = defrost_amount | int(10) -%}
+      {%- set offset = mins if defrost_when == 'after' else (0 - mins) -%}
+      {%- set target = epoch + (offset * 60) -%}
+      {{ now().strftime('%Y-%m-%d %H:%M') == (target | timestamp_custom('%Y-%m-%d %H:%M', true)) }}
   - trigger: template
     id: steering
     alias: Steering wheel
     value_template: >-
       {%- set ms = state_attr(alarm_sensor, 'Time in Milliseconds') | int(0) -%}
       {%- set epoch = (ms / 1000) if ms > 0 else as_timestamp(states(alarm_sensor), 0) -%}
-      {%- set mins = steering_amount | float(5) | abs -%}
-      {%- set shift = mins * -60 -%}
-      {{ now().strftime('%a %h %d %H:%M %Z %Y') == ((epoch + shift) | timestamp_custom('%a %h %d %H:%M %Z %Y')) }}
+      {%- set mins = steering_amount | int(5) -%}
+      {%- set offset = (0 - mins) -%}
+      {%- set target = epoch + (offset * 60) -%}
+      {{ now().strftime('%Y-%m-%d %H:%M') == (target | timestamp_custom('%Y-%m-%d %H:%M', true)) }}
   - trigger: template
     id: seat_fl
     alias: Front left seat
     value_template: >-
       {%- set ms = state_attr(alarm_sensor, 'Time in Milliseconds') | int(0) -%}
       {%- set epoch = (ms / 1000) if ms > 0 else as_timestamp(states(alarm_sensor), 0) -%}
-      {%- set mins = seat_fl_amount | float(10) | abs -%}
-      {%- set shift = mins * -60 -%}
-      {{ now().strftime('%a %h %d %H:%M %Z %Y') == ((epoch + shift) | timestamp_custom('%a %h %d %H:%M %Z %Y')) }}
+      {%- set mins = seat_fl_amount | int(10) -%}
+      {%- set offset = (0 - mins) -%}
+      {%- set target = epoch + (offset * 60) -%}
+      {{ now().strftime('%Y-%m-%d %H:%M') == (target | timestamp_custom('%Y-%m-%d %H:%M', true)) }}
   - trigger: template
     id: seat_fr
     alias: Front right seat
     value_template: >-
       {%- set ms = state_attr(alarm_sensor, 'Time in Milliseconds') | int(0) -%}
       {%- set epoch = (ms / 1000) if ms > 0 else as_timestamp(states(alarm_sensor), 0) -%}
-      {%- set mins = seat_fr_amount | float(10) | abs -%}
-      {%- set shift = mins * -60 -%}
-      {{ now().strftime('%a %h %d %H:%M %Z %Y') == ((epoch + shift) | timestamp_custom('%a %h %d %H:%M %Z %Y')) }}
+      {%- set mins = seat_fr_amount | int(10) -%}
+      {%- set offset = (0 - mins) -%}
+      {%- set target = epoch + (offset * 60) -%}
+      {{ now().strftime('%Y-%m-%d %H:%M') == (target | timestamp_custom('%Y-%m-%d %H:%M', true)) }}
   - trigger: template
     id: seat_rl
     alias: Rear left seat
     value_template: >-
       {%- set ms = state_attr(alarm_sensor, 'Time in Milliseconds') | int(0) -%}
       {%- set epoch = (ms / 1000) if ms > 0 else as_timestamp(states(alarm_sensor), 0) -%}
-      {%- set mins = seat_rl_amount | float(10) | abs -%}
-      {%- set shift = mins * -60 -%}
-      {{ now().strftime('%a %h %d %H:%M %Z %Y') == ((epoch + shift) | timestamp_custom('%a %h %d %H:%M %Z %Y')) }}
+      {%- set mins = seat_rl_amount | int(10) -%}
+      {%- set offset = (0 - mins) -%}
+      {%- set target = epoch + (offset * 60) -%}
+      {{ now().strftime('%Y-%m-%d %H:%M') == (target | timestamp_custom('%Y-%m-%d %H:%M', true)) }}
   - trigger: template
     id: seat_rr
     alias: Rear right seat
     value_template: >-
       {%- set ms = state_attr(alarm_sensor, 'Time in Milliseconds') | int(0) -%}
       {%- set epoch = (ms / 1000) if ms > 0 else as_timestamp(states(alarm_sensor), 0) -%}
-      {%- set mins = seat_rr_amount | float(10) | abs -%}
-      {%- set shift = mins * -60 -%}
-      {{ now().strftime('%a %h %d %H:%M %Z %Y') == ((epoch + shift) | timestamp_custom('%a %h %d %H:%M %Z %Y')) }}
+      {%- set mins = seat_rr_amount | int(10) -%}
+      {%- set offset = (0 - mins) -%}
+      {%- set target = epoch + (offset * 60) -%}
+      {{ now().strftime('%Y-%m-%d %H:%M') == (target | timestamp_custom('%Y-%m-%d %H:%M', true)) }}
   - trigger: template
     id: extra_1
     alias: Extra action 1
     value_template: >-
       {%- set ms = state_attr(alarm_sensor, 'Time in Milliseconds') | int(0) -%}
       {%- set epoch = (ms / 1000) if ms > 0 else as_timestamp(states(alarm_sensor), 0) -%}
-      {%- set mins = extra_1_amount | float(10) | abs -%}
-      {%- set shift = mins * -60 -%}
-      {{ now().strftime('%a %h %d %H:%M %Z %Y') == ((epoch + shift) | timestamp_custom('%a %h %d %H:%M %Z %Y')) }}
+      {%- set mins = extra_1_amount | int(10) -%}
+      {%- set offset = (0 - mins) -%}
+      {%- set target = epoch + (offset * 60) -%}
+      {{ now().strftime('%Y-%m-%d %H:%M') == (target | timestamp_custom('%Y-%m-%d %H:%M', true)) }}
   - trigger: template
     id: extra_2
     alias: Extra action 2
     value_template: >-
       {%- set ms = state_attr(alarm_sensor, 'Time in Milliseconds') | int(0) -%}
       {%- set epoch = (ms / 1000) if ms > 0 else as_timestamp(states(alarm_sensor), 0) -%}
-      {%- set mins = extra_2_amount | float(10) | abs -%}
-      {%- set shift = mins * -60 -%}
-      {{ now().strftime('%a %h %d %H:%M %Z %Y') == ((epoch + shift) | timestamp_custom('%a %h %d %H:%M %Z %Y')) }}
+      {%- set mins = extra_2_amount | int(10) -%}
+      {%- set offset = (0 - mins) -%}
+      {%- set target = epoch + (offset * 60) -%}
+      {{ now().strftime('%Y-%m-%d %H:%M') == (target | timestamp_custom('%Y-%m-%d %H:%M', true)) }}
   - trigger: time_pattern
     id: tick
     minutes: "/1"
@@ -1023,9 +1032,10 @@ actions:
                 value_template: >-
                   {%- set ms = state_attr(alarm_sensor, 'Time in Milliseconds') | int(0) -%}
                   {%- set epoch = (ms / 1000) if ms > 0 else as_timestamp(states(alarm_sensor), 0) -%}
-                  {%- set mins = climate_amount | float(15) | abs -%}
-                  {%- set shift = mins * (60 if climate_when == 'after' else -60) -%}
-                  {{ now().strftime('%a %h %d %H:%M %Z %Y') == ((epoch + shift) | timestamp_custom('%a %h %d %H:%M %Z %Y')) }}
+                  {%- set mins = climate_amount | int(15) -%}
+                  {%- set offset = mins if climate_when == 'after' else (0 - mins) -%}
+                  {%- set target = epoch + (offset * 60) -%}
+                  {{ now().strftime('%Y-%m-%d %H:%M') == (target | timestamp_custom('%Y-%m-%d %H:%M', true)) }}
     then:
       - alias: Temperature allows climate
         condition: template
