@@ -670,7 +670,9 @@ triggers:
       {%- set mins = climate_amount | int(15) -%}
       {%- set offset = mins if climate_when == 'after' else (0 - mins) -%}
       {%- set target = epoch + (offset * 60) -%}
-      {{ now().strftime('%Y-%m-%d %H:%M') == (target | timestamp_custom('%Y-%m-%d %H:%M', true)) }}
+      {%- set now_ts = as_timestamp(now()) -%}
+      {%- set until = (target + 180) if climate_when == 'after' else (epoch + 90) -%}
+      {{ epoch > 1000000000 and now_ts >= target and now_ts < until }}
   - trigger: template
     id: defrost
     alias: Defrost
@@ -1019,23 +1021,17 @@ variables:
 actions:
   - if:
       - condition: template
-        value_template: "{{ climate_enabled }}"
-      - condition: or
-        conditions:
-          - condition: trigger
-            id: climate
-          - condition: and
-            conditions:
-              - condition: trigger
-                id: tick
-              - condition: template
-                value_template: >-
-                  {%- set ms = state_attr(alarm_sensor, 'Time in Milliseconds') | int(0) -%}
-                  {%- set epoch = (ms / 1000) if ms > 0 else as_timestamp(states(alarm_sensor), 0) -%}
-                  {%- set mins = climate_amount | int(15) -%}
-                  {%- set offset = mins if climate_when == 'after' else (0 - mins) -%}
-                  {%- set target = epoch + (offset * 60) -%}
-                  {{ now().strftime('%Y-%m-%d %H:%M') == (target | timestamp_custom('%Y-%m-%d %H:%M', true)) }}
+        value_template: "{{ climate_enabled in [true, 'true', 'True', 'on', 'yes', 1] }}"
+      - condition: template
+        value_template: >-
+          {%- set ms = state_attr(alarm_sensor, 'Time in Milliseconds') | int(0) -%}
+          {%- set epoch = (ms / 1000) if ms > 0 else as_timestamp(states(alarm_sensor), 0) -%}
+          {%- set mins = climate_amount | int(15) -%}
+          {%- set offset = mins if climate_when == 'after' else (0 - mins) -%}
+          {%- set target = epoch + (offset * 60) -%}
+          {%- set now_ts = as_timestamp(now()) -%}
+          {%- set until = (target + 180) if climate_when == 'after' else (epoch + 90) -%}
+          {{ epoch > 1000000000 and now_ts >= target and now_ts < until }}
     then:
       - alias: Temperature allows climate
         condition: template
