@@ -9,10 +9,9 @@ blueprint:
     The alarm is your phone's Next alarm sensor. The blueprint reads the
     Time in Milliseconds attribute, which is the value that actually
     matches the phone clock. If that attribute is missing, it uses the
-    sensor state instead. Climate and defrost have a Before or After
-    choice, then a number of minutes. 15 and Before starts the car 15
-    minutes before the alarm. The other features are always before the
-    alarm. 0 means at the alarm time.
+    sensor state instead. Climate starts at the alarm. There is no offset.
+    Defrost still has a Before or After choice, then a number of minutes.
+    The other features are always before the alarm.
 
     Climate and defrost can each turn themselves off after a run time.
     0 leaves them on. They run at the same time as the other features, so
@@ -98,28 +97,6 @@ blueprint:
           selector:
             entity:
               domain: climate
-        climate_when:
-          name: When
-          default: before
-          selector:
-            select:
-              mode: dropdown
-              options:
-                - label: Before the alarm
-                  value: before
-                - label: After the alarm
-                  value: after
-        climate_amount:
-          name: Minutes
-          description: How many minutes before or after the alarm.
-          default: 15
-          selector:
-            number:
-              min: 0
-              max: 240
-              step: 1
-              mode: box
-              unit_of_measurement: min
         climate_run_for:
           name: Then run for
           description: Turn climate off after this. 0 leaves it on.
@@ -612,8 +589,6 @@ trigger_variables:
   presence_match: !input presence_match
   climate_enabled: !input climate_enabled
   climate_entity: !input climate_entity
-  climate_when: !input climate_when
-  climate_amount: !input climate_amount
   climate_run_for: !input climate_run_for
   climate_hvac_mode: !input climate_hvac_mode
   climate_set_temperature: !input climate_set_temperature
@@ -667,12 +642,8 @@ triggers:
     value_template: >-
       {%- set ms = state_attr(alarm_sensor, 'Time in Milliseconds') | int(0) -%}
       {%- set epoch = (ms / 1000) if ms > 0 else as_timestamp(states(alarm_sensor), 0) -%}
-      {%- set mins = climate_amount | int(15) -%}
-      {%- set offset = mins if climate_when == 'after' else (0 - mins) -%}
-      {%- set target = epoch + (offset * 60) -%}
       {%- set now_ts = as_timestamp(now()) -%}
-      {%- set until = (target + 180) if climate_when == 'after' else (epoch + 90) -%}
-      {{ epoch > 1000000000 and now_ts >= target and now_ts < until }}
+      {{ epoch > 1000000000 and now_ts >= epoch and now_ts < epoch + 90 }}
   - trigger: template
     id: defrost
     alias: Defrost
@@ -769,8 +740,6 @@ triggers:
     event: start
 variables:
   alarm_sensor: !input alarm_sensor
-  climate_when: !input climate_when
-  climate_amount: !input climate_amount
   climate_enabled: !input climate_enabled
   climate_entity: !input climate_entity
   climate_hvac_mode: !input climate_hvac_mode
@@ -804,18 +773,8 @@ variables:
           {% else %}
             {% set ms = state_attr(alarm_sensor, 'Time in Milliseconds') | default(state_attr(alarm_sensor, 'time_in_milliseconds'), true) | int(0) %}
             {% set alarm = (ms / 1000) if ms > 0 else as_timestamp(states(alarm_sensor), 0) %}
-            {% set mins = climate_amount | float(15) | abs %}
-            {% set signed = mins if climate_when == 'after' else -mins %}
             {% set now_ts = as_timestamp(now()) %}
-            {% set target = alarm + (signed * 60) if alarm > 0 else 0 %}
-            {% set late = now_ts - target %}
-            {% if alarm < 1 or mins == 0 %}
-              {{ false }}
-            {% elif trigger.platform == 'homeassistant' %}
-              {{ late >= 0 and late < 180 }}
-            {% else %}
-              {{ alarm > now_ts and late >= 0 and late <= (mins * 60) and late <= 14400 }}
-            {% endif %}
+            {{ alarm > 1000000000 and now_ts >= alarm and now_ts < alarm + 90 }}
           {% endif %}
   run_defrost: |
           {% if not defrost_enabled or defrost_switch in [none, '', 'none', 'None'] or not (home_ok | string | trim | lower in ['true', '1', 'yes', 'on']) %}
@@ -1026,12 +985,8 @@ actions:
         value_template: >-
           {%- set ms = state_attr(alarm_sensor, 'Time in Milliseconds') | int(0) -%}
           {%- set epoch = (ms / 1000) if ms > 0 else as_timestamp(states(alarm_sensor), 0) -%}
-          {%- set mins = climate_amount | int(15) -%}
-          {%- set offset = mins if climate_when == 'after' else (0 - mins) -%}
-          {%- set target = epoch + (offset * 60) -%}
           {%- set now_ts = as_timestamp(now()) -%}
-          {%- set until = (target + 180) if climate_when == 'after' else (epoch + 90) -%}
-          {{ epoch > 1000000000 and now_ts >= target and now_ts < until }}
+          {{ epoch > 1000000000 and now_ts >= epoch and now_ts < epoch + 90 }}
     then:
       - alias: Temperature allows climate
         condition: template
